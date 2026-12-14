@@ -79,7 +79,7 @@ function parseCsv(text: string): string[][] {
 }
 
 async function readTable(buf: Buffer, filename: string): Promise<string[][]> {
-  if (/\.csv$/i.test(filename)) return parseCsv(buf.toString('utf8').replace(/^﻿/, ''));
+  if (/\.csv$/i.test(filename)) return parseCsv(buf.toString('utf8').replace(/^\uFEFF/, ''));
   if (!/\.xlsx$/i.test(filename)) throw badRequest('Chỉ hỗ trợ file .xlsx hoặc .csv');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf as any);
