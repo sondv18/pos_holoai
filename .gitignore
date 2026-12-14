@@ -1,0 +1,15 @@
+node_modules/
+.tools/
+dist/
+release/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+coverage/
+launcher/bin/
+.vite/
+.DS_Store
+Thumbs.db
+~$*.docx

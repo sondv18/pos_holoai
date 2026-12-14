@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ZodError } from 'zod';
+import type { Actor, AppContext } from '../core/context.ts';
+import { AppError } from '../core/errors.ts';
+import { resolveSession } from '../application/auth.ts';
+import { registerRoutes } from './routes.ts';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    actor: Actor | null;
+    csrf: string | null;
+  }
+}
+
+export const SESSION_COOKIE = 'phsid';
+
+export interface BuildOptions {
+  logger?: boolean | { file: string };
+  port?: number;
+}
+
+/** Đường dẫn API không cần đăng nhập. */
+const PUBLIC = new Set(['/api/v1/health/ready', '/api/v1/setup', '/api/v1/setup/status', '/api/v1/auth/login']);
+const LAUNCHER_PREFIX = '/api/v1/launcher/';
+
+export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger
+      ? typeof opts.logger === 'object'
+        ? { level: 'info', file: opts.logger.file, redact: ['req.headers.cookie', 'req.headers["x-csrf-token"]', 'req.headers["x-launcher-token"]', 'req.headers["x-approval-token"]'] }
+        : { level: 'info' }
+      : false,
+    bodyLimit: 5 * 1024 * 1024,
+    genReqId: () => Math.random().toString(36).slice(2, 10),
+    trustProxy: false,
+  });
+
+  await app.register(cookie);
+  app.decorateRequest('actor', null);
+  app.decorateRequest('csrf', null);
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 512 * 1024 * 1024 }, (_req, body, done) => done(null, body));
+
+  // Chống DNS rebinding: chỉ chấp nhận Host là localhost/127.0.0.1; Origin (nếu có) phải cùng host.
+  app.addHook('onRequest', async (req, reply) => {
+    const host = (req.headers.host ?? '').toLowerCase();
+    const hostname = host.replace(/:\d+$/, '');
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) {
+      return reply.code(421).send({ code: 'BAD_HOST', message: 'Host không hợp lệ' });
+    }
+    const origin = req.headers.origin;
+    if (origin && origin !== 'null') {
+      try {
+        const o = new URL(origin);
+        if (o.host.toLowerCase() !== host) return reply.code(403).send({ code: 'BAD_ORIGIN', message: 'Origin không hợp lệ' });
+      } catch {
+        return reply.code(403).send({ code: 'BAD_ORIGIN', message: 'Origin không hợp lệ' });
+      }
+    }
+  });
+
+  app.addHook('onSend', async (req, reply, payload) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header('X-Frame-Options', 'SAMEORIGIN');
+    if (!req.url.startsWith('/api/')) {
+      reply.header(
+        'Content-Security-Policy',
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      );
+    } else {
+      reply.header('Cache-Control', 'no-store');
+    }
+    return payload;
+  });
+
+  // Xác thực + CSRF cho /api
+  app.addHook('preHandler', async (req: FastifyRequest, reply: FastifyReply) => {
+    const url = req.url.split('?')[0]!;
+    if (!url.startsWith('/api/')) return;
+    if (url.startsWith(LAUNCHER_PREFIX)) {
+      const t = req.headers['x-launcher-token'];
+      if (!ctx.opts.launcherToken || t !== ctx.opts.launcherToken) throw new AppError(401, 'UNAUTHORIZED', 'Launcher token không hợp lệ');
+      return;
+    }
+    const s = resolveSession(ctx, req.cookies[SESSION_COOKIE]);
+    if (s) {
+      req.actor = s.actor;
+      req.csrf = s.csrf;
+    }
+    if (PUBLIC.has(url)) return;
+    if (!s) throw new AppError(401, 'UNAUTHORIZED', 'Bạn chưa đăng nhập hoặc phiên đã hết hạn');
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      if (req.headers['x-csrf-token'] !== s.csrf) throw new AppError(403, 'CSRF', 'Phiên làm việc không hợp lệ, vui lòng tải lại trang');
+    }
+    void reply;
+  });
+
+  app.setErrorHandler((err: any, req, reply) => {
+    if (err instanceof AppError) {
+      return reply.code(err.status).send({ code: err.code, message: err.message, details: err.details, requestId: req.id });
+    }
+    if (err instanceof ZodError) {
+      return reply.code(422).send({
+        code: 'VALIDATION',
+        message: 'Dữ liệu không hợp lệ: ' + err.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+        details: err.issues,
+        requestId: req.id,
+      });
+    }
+    if (err.statusCode && err.statusCode < 500) {
+      return reply.code(err.statusCode).send({ code: err.code ?? 'BAD_REQUEST', message: err.message, requestId: req.id });
+    }
+    const msg = String(err?.message ?? '');
+    if (/SQLITE_BUSY|database is locked/i.test(msg)) {
+      return reply.code(503).send({ code: 'DB_BUSY', message: 'Cơ sở dữ liệu đang bận, vui lòng thử lại', requestId: req.id });
+    }
+    if (/SQLITE_FULL|disk I\/O|SQLITE_IOERR|readonly/i.test(msg)) {
+      req.log.error(err);
+      return reply.code(507).send({ code: 'DB_WRITE_FAILED', message: 'Không ghi được dữ liệu (ổ đĩa đầy hoặc lỗi ổ đĩa). Hãy kiểm tra máy tính.', requestId: req.id });
+    }
+    req.log.error(err);
+    return reply.code(500).send({ code: 'INTERNAL', message: 'Lỗi hệ thống. Mã tra cứu: ' + req.id, requestId: req.id });
+  });
+
+  await registerRoutes(app, ctx, { port: opts.port ?? 0 });
+
+  // Phục vụ giao diện web đã build (SPA)
+  const webDir = ctx.opts.webDir;
+  if (webDir && fs.existsSync(path.join(webDir, 'index.html'))) {
+    await app.register(fastifyStatic, { root: webDir, prefix: '/', wildcard: false, index: ['index.html'] });
+    const indexHtml = fs.readFileSync(path.join(webDir, 'index.html'));
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === 'GET' && !req.url.startsWith('/api/')) {
+        return reply.type('text/html; charset=utf-8').send(indexHtml);
+      }
+      return reply.code(404).send({ code: 'NOT_FOUND', message: 'Không tìm thấy' });
+    });
+  } else {
+    app.setNotFoundHandler((_req, reply) => reply.code(404).send({ code: 'NOT_FOUND', message: 'Không tìm thấy' }));
+  }
+
+  return app;
+}
