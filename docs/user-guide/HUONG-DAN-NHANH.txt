@@ -1,0 +1,48 @@
+POS HoloAI - HƯỚNG DẪN NHANH
+============================
+
+1. KHỞI ĐỘNG
+   - Bấm biểu tượng "POS HoloAI" trên màn hình. Cửa sổ bán hàng tự mở.
+   - Biểu tượng nhỏ ở khay hệ thống (góc phải thanh tác vụ): bấm đúp để mở lại
+     màn hình bán hàng; chuột phải để Sao lưu ngay / Mở thư mục dữ liệu / Thoát.
+   - Lần đầu: nhập tên cửa hàng, tạo tài khoản chủ cửa hàng (mật khẩu + mã PIN).
+
+2. BÁN HÀNG
+   - Mở ca: nhập tiền mặt đầu ca (bắt buộc trước khi bán).
+   - Quét mã vạch hoặc gõ tên hàng (không cần dấu). Enter để thêm.
+   - Bán số lẻ (1,5 kg; 2,5 m): sửa ô số lượng rồi Enter.
+   - Phím tắt:  F1 về màn bán hàng   F2 đơn mới      F3 tìm hàng
+                F4 chọn khách        F8 giảm giá đơn F9 thanh toán
+                F10 in lại đơn trước Ctrl+Tab chuyển đơn
+                ↑↓ chọn dòng, + / - đổi số lượng, Delete xóa dòng
+   - Thanh toán: tiền mặt (tự tính tiền thừa), chuyển khoản (hiện mã VietQR),
+     thẻ, kết hợp, hoặc ghi nợ cho khách đã chọn.
+   - Giảm giá / sửa giá / ghi nợ vượt hạn mức / hủy đơn: nếu vượt quyền,
+     quản lý nhập PIN để duyệt.
+
+3. KẾT CA
+   - Menu "Ca làm việc" > Kết ca > nhập tiền mặt đếm thực tế. Lệch thì ghi chú.
+   - Phiếu kết ca được in, dữ liệu tự động sao lưu.
+
+4. HÀNG HÓA & KHO
+   - Sản phẩm: mỗi sản phẩm có đơn vị cơ bản (Lon, Kg, Mét...) và có thể thêm
+     đơn vị quy đổi (Lốc = 6 Lon, Thùng = 24 Lon), mỗi đơn vị một mã vạch, giá lẻ, giá sỉ.
+   - Nhập từ Excel: tải file mẫu, điền, xem trước rồi nhập.
+   - Nhập hàng: tạo phiếu > Xác nhận nhập kho (giá vốn tự tính bình quân).
+   - Kiểm kê: tạo phiếu, quét/nhập số đếm, Chốt kiểm kê.
+   - In tem mã vạch: chọn hàng > In; tem mở trong trình duyệt để chọn máy in tem.
+
+5. SAO LƯU - RẤT QUAN TRỌNG
+   - Phần mềm tự sao lưu mỗi ngày, khi kết ca và khi thoát.
+   - Hãy vào "Sao lưu & khôi phục" đặt THƯ MỤC SAO LƯU NGOÀI (USB, ổ khác hoặc
+     thư mục OneDrive/Google Drive) để không mất dữ liệu khi hỏng ổ cứng.
+   - Dữ liệu nằm tại: %LOCALAPPDATA%\PosHoloAI\data
+
+6. MÁY IN
+   - In hóa đơn im lặng dùng MÁY IN MẶC ĐỊNH của Windows: hãy đặt máy in hóa đơn
+     (58/80mm) làm mặc định. Chọn khổ giấy trong Cài đặt.
+
+7. GIẤY PHÉP
+   Phần mềm tự do theo GNU GPL v3 hoặc mới hơn (xem LICENSE.txt).
+   Không có bảo hành. Hóa đơn in ra là phiếu bán hàng nội bộ,
+   không phải hóa đơn điện tử theo quy định thuế.
