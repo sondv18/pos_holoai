@@ -13,3 +13,4 @@ launcher/bin/
 .DS_Store
 Thumbs.db
 ~$*.docx
+.devdata/

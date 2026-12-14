@@ -12,7 +12,6 @@
   "dependencies": {
     "@pos/shared": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
-    "jsbarcode": "^3.12.1",
     "lucide-react": "^0.540.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",

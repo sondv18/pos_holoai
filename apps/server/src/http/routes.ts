@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import {
@@ -33,6 +32,7 @@ import {
   startOfBusinessDay,
   zonedDateToEpoch,
   type Permission,
+  buildVietQr,
 } from '@pos/shared';
 import type { Actor, AppContext } from '../core/context.ts';
 import { requirePerm } from '../core/context.ts';
@@ -49,6 +49,7 @@ import * as settings from '../application/settings.ts';
 import * as backup from '../application/backup.ts';
 import * as io from '../application/io.ts';
 import { writeLauncherConfig, checkForUpdate, diagnostics } from '../application/system.ts';
+import { createLabelJob, LabelJobInput, renderLabelJob, LABEL_PRINT_JS } from '../application/labels.ts';
 
 const DISCOUNT_LIMITS = z.object({
   admin: z.object({ lineBp: z.number().int().min(0).max(10000).nullable(), orderBp: z.number().int().min(0).max(10000).nullable(), maxOrderMinor: z.number().int().min(0).nullable() }),
@@ -153,6 +154,13 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     writeLauncherConfig(ctx);
     return settings.getStoreSettings(ctx);
   });
+  app.get(`${base}/settings/vietqr-test`, async (req) => {
+    need(req, 'settings.manage');
+    const bin = ctx.getSetting<string | null>('bankBin', null);
+    const acc = ctx.getSetting<string | null>('bankAccountNo', null);
+    if (!bin || !acc) throw new AppError(409, 'BANK_NOT_CONFIGURED', 'Chưa cấu hình tài khoản ngân hàng');
+    return { payload: buildVietQr({ bankBin: bin, accountNo: acc, amountMinor: 10000, content: 'TT THU QR' }) };
+  });
   app.get(`${base}/settings/discount-limits`, async () => settings.getDiscountLimits(ctx));
   app.put(`${base}/settings/discount-limits`, async (req) => {
     need(req, 'settings.manage');
@@ -227,6 +235,14 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     if (q(req).withOpening === '1') need(req, 'inventory.receive');
     return io.commitImport(ctx, A(req), req.body as Buffer, String(q(req).filename ?? 'file.xlsx'));
   });
+
+  // ---------- Tem mã vạch
+  app.post(`${base}/labels/jobs`, async (req) => {
+    need(req, 'labels.print');
+    return createLabelJob(ctx, A(req), LabelJobInput.parse(req.body));
+  });
+  app.get('/label-print/:token', async (req, reply) => reply.type('text/html; charset=utf-8').send(renderLabelJob(p(req).token!)));
+  app.get('/label-print.js', async (_req, reply) => reply.type('application/javascript; charset=utf-8').send(LABEL_PRINT_JS));
 
   // ---------- Customers / suppliers / debts
   app.get(`${base}/customer-groups`, async () => partners.listCustomerGroups(ctx));
@@ -637,5 +653,4 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     return reply;
   });
 
-  void fs;
 }

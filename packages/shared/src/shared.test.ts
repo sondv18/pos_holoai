@@ -155,3 +155,26 @@ describe('time', () => {
     expect(zonedDateToEpoch('2026-12-15', 'Asia/Ho_Chi_Minh')).toBe(Date.UTC(2026, 11, 14, 17, 0));
   });
 });
+
+describe('barcode SVG', () => {
+  it('bảng Code 128 đủ 107 mẫu, mỗi mẫu 11 module (stop 13)', async () => {
+    const { CODE128_PATTERNS } = await import('./barcode-svg.ts');
+    expect(CODE128_PATTERNS.length).toBe(107);
+    CODE128_PATTERNS.forEach((p, i) => expect([...p].reduce((s, c) => s + Number(c), 0)).toBe(i === 106 ? 13 : 11));
+    expect(new Set(CODE128_PATTERNS).size).toBe(107);
+  });
+  it('Code 128 checksum + dùng bộ C cho số', async () => {
+    const { code128Values } = await import('./barcode-svg.ts');
+    expect(code128Values('PJJ123C')).toEqual([104, 48, 42, 42, 17, 18, 19, 35, 55, 106]);
+    expect(code128Values('1234')[0]).toBe(105);
+  });
+  it('EAN-13 đủ 95 module, có vạch bảo vệ', async () => {
+    const { ean13Modules, barcodeSvg } = await import('./barcode-svg.ts');
+    const m = ean13Modules('8931234567897');
+    expect(m.length).toBe(95);
+    expect(m.slice(0, 3)).toBe('101');
+    expect(m.slice(45, 50)).toBe('01010');
+    expect(barcodeSvg('8931234567897')).toContain('<svg');
+    expect(barcodeSvg('SP000001')).toContain('SP000001');
+  });
+});
