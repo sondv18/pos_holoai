@@ -6,7 +6,7 @@ import { isSetupDone } from './auth.ts';
 import { backupStatus } from './backup.ts';
 
 /** Repo GitHub để kiểm tra bản mới, dạng "owner/repo". Trống = tắt kiểm tra. */
-export const UPDATE_REPO = process.env.POS_UPDATE_REPO ?? '';
+export const UPDATE_REPO = process.env.POS_UPDATE_REPO ?? 'sondv18/pos_holoai';
 
 /** Ghi cấu hình cho launcher (đọc trước khi mở cửa sổ Edge). */
 export function writeLauncherConfig(ctx: AppContext): void {

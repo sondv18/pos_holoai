@@ -17,9 +17,12 @@ Phần mềm bán hàng **chạy cục bộ trên một máy Windows**, cho cử
 
 ## Cài đặt (người dùng)
 
-Tải `PosHoloAI-<phiên bản>-Setup.exe` (cài cho người dùng hiện tại, không cần quyền Administrator) hoặc bản `portable.zip` (giải nén và chạy `PosHoloAI.exe`). Yêu cầu Windows 10/11 64-bit có Microsoft Edge. Xem [hướng dẫn nhanh](docs/user-guide/HUONG-DAN-NHANH.txt).
+Tải tại [trang Releases](https://github.com/sondv18/pos_holoai/releases): `PosHoloAI-<phiên bản>-Setup.exe` (cài cho người dùng hiện tại, không cần quyền Administrator) hoặc bản `portable.zip` (giải nén và chạy `PosHoloAI.exe`). Yêu cầu Windows 10/11 64-bit có Microsoft Edge. Xem [hướng dẫn nhanh](docs/user-guide/HUONG-DAN-NHANH.txt).
 
 ## Phát triển
+
+Mã nguồn: https://github.com/sondv18/pos_holoai
+
 
 Yêu cầu: Node.js ≥ 26 (dùng `node:sqlite`), pnpm 10, Windows để build launcher.
 
