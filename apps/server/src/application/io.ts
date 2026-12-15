@@ -228,7 +228,7 @@ export async function importTemplate(lang: Lang = 'vi'): Promise<Buffer> {
 
 export async function sheetToXlsx(ctx: AppContext, sheets: Sheet[], lang: Lang = 'vi'): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'POS HoloAI';
+  wb.creator = 'HOLO POS';
   for (const s of sheets) {
     const headers = s.columns.map((c) => translate(lang, c.header));
     const ws = wb.addWorksheet(translate(lang, s.title).slice(0, 31));

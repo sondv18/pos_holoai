@@ -45,7 +45,7 @@ cp(path.join(root, 'apps/web/dist'), path.join(app, 'web'));
 fs.copyFileSync(path.join(root, 'LICENSE'), path.join(app, 'LICENSE.txt'));
 fs.copyFileSync(path.join(root, 'apps/server/dist/THIRD_PARTY_LICENSES.txt'), path.join(app, 'THIRD_PARTY_LICENSES.txt'));
 fs.copyFileSync(path.join(root, 'docs/user-guide/HUONG-DAN-NHANH.txt'), path.join(app, 'HUONG-DAN-NHANH.txt'));
-fs.writeFileSync(path.join(app, 'VERSION.txt'), `POS HoloAI ${ver}\nMã nguồn: xem README và LICENSE (GPL-3.0-or-later)\n`);
+fs.writeFileSync(path.join(app, 'VERSION.txt'), `HOLO POS ${ver}\nMã nguồn: xem README và LICENSE (GPL-3.0-or-later)\n`);
 
 console.log('> Bản portable');
 const portableDir = path.join(rel, 'portable', 'PosHoloAI');

@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Bộ cài POS HoloAI - cài theo người dùng (không cần quyền Administrator)
+; Bộ cài HOLO POS - cài theo người dùng (không cần quyền Administrator)
 ; Build: makensis /DVERSION=0.1.0 /DSRCDIR=..\release\PosHoloAI /DOUTFILE=..\release\PosHoloAI-0.1.0-Setup.exe PosHoloAI.nsi
 Unicode true
 ManifestDPIAware true
@@ -15,7 +15,7 @@ SetCompressor /SOLID lzma
 !ifndef OUTFILE
   !define OUTFILE "..\release\PosHoloAI-${VERSION}-Setup.exe"
 !endif
-!define APPNAME "POS HoloAI"
+!define APPNAME "HOLO POS"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PosHoloAI"
 
 Name "${APPNAME} ${VERSION}"
@@ -29,7 +29,7 @@ BrandingText "${APPNAME} ${VERSION} - GPL-3.0-or-later"
 !define MUI_ICON "..\launcher\assets\app.ico"
 !define MUI_UNICON "..\launcher\assets\app.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\PosHoloAI.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Mở POS HoloAI"
+!define MUI_FINISHPAGE_RUN_TEXT "Mở HOLO POS"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${SRCDIR}\LICENSE.txt"
@@ -48,9 +48,12 @@ VIAddVersionKey /LANG=${LANG_VIETNAMESE} "FileDescription" "Bo cai ${APPNAME}"
 
 Function .onInit
   ; Nếu ứng dụng đang chạy thì yêu cầu thoát trước (dữ liệu nằm ngoài thư mục cài, không bị ghi đè)
-  FindWindow $0 "" "POS HoloAI"
+  FindWindow $0 "" "HOLO POS"
+  ${If} $0 = 0
+    FindWindow $0 "" "POS HoloAI" ; bản cũ trước khi đổi tên
+  ${EndIf}
   ${If} $0 <> 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "POS HoloAI đang chạy. Hãy thoát ứng dụng (chuột phải biểu tượng ở khay hệ thống > Thoát) rồi chạy lại bộ cài."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "HOLO POS đang chạy. Hãy thoát ứng dụng (chuột phải biểu tượng ở khay hệ thống > Thoát) rồi chạy lại bộ cài."
     Abort
   ${EndIf}
 FunctionEnd
@@ -64,13 +67,16 @@ Section "Install"
   File /r "${SRCDIR}\*.*"
   WriteRegStr HKCU "Software\PosHoloAI" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; Bỏ lối tắt của tên cũ (POS HoloAI) khi cập nhật lên bản đã đổi tên
+  Delete "$DESKTOP\POS HoloAI.lnk"
+  RMDir /r "$SMPROGRAMS\POS HoloAI"
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\PosHoloAI.exe"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Gỡ cài đặt.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\PosHoloAI.exe"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "POS HoloAI contributors"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "HOLO POS contributors"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\PosHoloAI.exe"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"

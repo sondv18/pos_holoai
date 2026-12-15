@@ -74,7 +74,7 @@ export function renderLabelJob(token: string, langOverride?: Lang): string {
   const job = jobs.get(token);
   if (!job || job.expires < Date.now()) {
     const l = langOverride ?? 'vi';
-    return `<!doctype html><html lang="${l}"><meta charset="utf-8"><title>${esc(translate(l, 'Hết hạn'))}</title><body style="font-family:sans-serif;padding:2rem">${esc(translate(l, 'Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong POS HoloAI.'))}</body></html>`;
+    return `<!doctype html><html lang="${l}"><meta charset="utf-8"><title>${esc(translate(l, 'Hết hạn'))}</title><body style="font-family:sans-serif;padding:2rem">${esc(translate(l, 'Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong HOLO POS.'))}</body></html>`;
   }
   const lang = langOverride ?? job.lang;
   const tr = (s: string, params?: Record<string, string | number>) => translate(lang, s, params);

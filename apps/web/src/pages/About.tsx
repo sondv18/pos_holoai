@@ -17,7 +17,7 @@ export default function About() {
   return (
     <div className="max-w-3xl space-y-4">
       <PageHeader title={t('Giới thiệu')} />
-      <Card title="POS HoloAI">
+      <Card title="HOLO POS">
         <div className="space-y-2 text-sm">
           <p>
             {t('Phần mềm bán hàng dành cho cửa hàng bán lẻ nhỏ: tạp hóa, vật tư, điện nước, phụ tùng.')}{' '}

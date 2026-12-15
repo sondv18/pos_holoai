@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// POS HoloAI Launcher - .NET Framework 4.8 WinForms (C# 5, biên dịch bằng csc có sẵn trong Windows).
+// HOLO POS Launcher - .NET Framework 4.8 WinForms (C# 5, biên dịch bằng csc có sẵn trong Windows).
 // Nhiệm vụ: chạy server Node ẩn, chờ sẵn sàng, mở Microsoft Edge chế độ ứng dụng, biểu tượng khay hệ thống,
 // thoát an toàn (sao lưu trước khi tắt), tự khởi động lại server khi bị lỗi.
 using System;
@@ -14,10 +14,10 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("POS HoloAI")]
-[assembly: AssemblyProduct("POS HoloAI")]
+[assembly: AssemblyTitle("HOLO POS")]
+[assembly: AssemblyProduct("HOLO POS")]
 [assembly: AssemblyDescription("Phan mem ban hang cuc bo - GPL-3.0-or-later")]
-[assembly: AssemblyCopyright("POS HoloAI contributors - GPL-3.0-or-later")]
+[assembly: AssemblyCopyright("HOLO POS contributors - GPL-3.0-or-later")]
 [assembly: AssemblyVersion("2.0.1.0")]
 [assembly: AssemblyFileVersion("2.0.1.0")]
 
@@ -182,7 +182,7 @@ namespace PosHoloAI
             SynchronizationContext.SetSynchronizationContext(ui);
             tray = new NotifyIcon();
             tray.Icon = LoadIcon();
-            tray.Text = "POS HoloAI";
+            tray.Text = "HOLO POS";
             tray.Visible = true;
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("Mở màn hình bán hàng", null, delegate { OpenPos(); });
@@ -194,13 +194,13 @@ namespace PosHoloAI
             menu.Items.Add("Mở thư mục dữ liệu", null, delegate { Process.Start("explorer.exe", "\"" + paths.DataDir + "\""); });
             menu.Items.Add("Mở thư mục sao lưu", null, delegate { Process.Start("explorer.exe", "\"" + Path.Combine(paths.DataDir, "backups") + "\""); });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Thoát POS HoloAI", null, delegate { Exit(); });
+            menu.Items.Add("Thoát HOLO POS", null, delegate { Exit(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { OpenPos(); };
 
             if (!File.Exists(paths.NodeExe) || !File.Exists(paths.ServerJs))
             {
-                MessageBox.Show("Thiếu thành phần chạy (runtime\\node.exe hoặc server\\main.cjs). Hãy cài đặt lại POS HoloAI.", "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Thiếu thành phần chạy (runtime\\node.exe hoặc server\\main.cjs). Hãy cài đặt lại HOLO POS.", "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 tray.Visible = false;
                 Environment.Exit(2);
             }
@@ -226,7 +226,7 @@ namespace PosHoloAI
                 {
                     startTimer.Stop();
                     CloseSplash();
-                    MessageBox.Show("Không khởi động được máy chủ POS sau 45 giây.\nXem nhật ký tại:\n" + Path.Combine(paths.DataDir, "logs"), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Không khởi động được máy chủ POS sau 45 giây.\nXem nhật ký tại:\n" + Path.Combine(paths.DataDir, "logs"), "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
             startTimer.Start();
@@ -252,10 +252,10 @@ namespace PosHoloAI
             splash.Size = new Size(360, 120);
             splash.BackColor = Color.FromArgb(15, 118, 110);
             splash.ShowInTaskbar = true;
-            splash.Text = "POS HoloAI";
+            splash.Text = "HOLO POS";
             splash.Icon = tray.Icon;
             Label l = new Label();
-            l.Text = "POS HoloAI\nĐang khởi động…";
+            l.Text = "HOLO POS\nĐang khởi động…";
             l.ForeColor = Color.White;
             l.Font = new Font("Segoe UI", 13f, FontStyle.Bold);
             l.Dock = DockStyle.Fill;
@@ -344,10 +344,10 @@ namespace PosHoloAI
                 crashes.Add(now);
                 if (crashes.Count > 3)
                 {
-                    MessageBox.Show("Máy chủ POS dừng bất thường nhiều lần. Dữ liệu đã ghi vẫn an toàn.\nHãy gửi thư mục nhật ký cho người hỗ trợ:\n" + Path.Combine(paths.DataDir, "logs"), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Máy chủ POS dừng bất thường nhiều lần. Dữ liệu đã ghi vẫn an toàn.\nHãy gửi thư mục nhật ký cho người hỗ trợ:\n" + Path.Combine(paths.DataDir, "logs"), "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
-                tray.ShowBalloonTip(4000, "POS HoloAI", "Máy chủ bán hàng vừa dừng, đang tự khởi động lại…", ToolTipIcon.Warning);
+                tray.ShowBalloonTip(4000, "HOLO POS", "Máy chủ bán hàng vừa dừng, đang tự khởi động lại…", ToolTipIcon.Warning);
                 StartNode();
             }, null);
         }
@@ -395,7 +395,7 @@ namespace PosHoloAI
         {
             if (port <= 0)
             {
-                tray.ShowBalloonTip(2000, "POS HoloAI", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
+                tray.ShowBalloonTip(2000, "HOLO POS", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
                 return;
             }
             try
@@ -404,7 +404,7 @@ namespace PosHoloAI
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không mở được trình duyệt: " + ex.Message, "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Không mở được trình duyệt: " + ex.Message, "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -419,7 +419,7 @@ namespace PosHoloAI
         {
             if (port <= 0)
             {
-                tray.ShowBalloonTip(2000, "POS HoloAI", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
+                tray.ShowBalloonTip(2000, "HOLO POS", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
                 return;
             }
             try
@@ -430,7 +430,7 @@ namespace PosHoloAI
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không mở được trình duyệt: " + ex.Message + "\nHãy mở trình duyệt và gõ địa chỉ:\n" + Address(), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Không mở được trình duyệt: " + ex.Message + "\nHãy mở trình duyệt và gõ địa chỉ:\n" + Address(), "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -438,17 +438,17 @@ namespace PosHoloAI
         {
             if (port <= 0)
             {
-                tray.ShowBalloonTip(2000, "POS HoloAI", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
+                tray.ShowBalloonTip(2000, "HOLO POS", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
                 return;
             }
             try
             {
                 Clipboard.SetText(Address());
-                tray.ShowBalloonTip(3000, "POS HoloAI", "Đã sao chép " + Address() + "\nDán vào thanh địa chỉ của trình duyệt trên máy này.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(3000, "HOLO POS", "Đã sao chép " + Address() + "\nDán vào thanh địa chỉ của trình duyệt trên máy này.", ToolTipIcon.Info);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không sao chép được: " + ex.Message + "\nĐịa chỉ: " + Address(), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Không sao chép được: " + ex.Message + "\nĐịa chỉ: " + Address(), "HOLO POS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -471,7 +471,7 @@ namespace PosHoloAI
                     msg = "Sao lưu lỗi: " + ex.Message;
                     icon = ToolTipIcon.Error;
                 }
-                ui.Post(delegate { tray.ShowBalloonTip(4000, "POS HoloAI", msg, icon); }, null);
+                ui.Post(delegate { tray.ShowBalloonTip(4000, "HOLO POS", msg, icon); }, null);
             });
         }
 
@@ -488,13 +488,13 @@ namespace PosHoloAI
                     List<string> warn = new List<string>();
                     if (d.Success && int.Parse(d.Groups[1].Value) > 0) warn.Add("Còn " + d.Groups[1].Value + " đơn tạm chưa thanh toán (sẽ được giữ lại cho lần sau).");
                     if (shiftOpen) warn.Add("Ca bán hàng chưa kết (có thể kết ca lần sau).");
-                    string text = (warn.Count > 0 ? string.Join("\n", warn.ToArray()) + "\n\n" : "") + "Thoát POS HoloAI? Dữ liệu sẽ được sao lưu trước khi tắt.";
-                    if (MessageBox.Show(text, "Thoát POS HoloAI", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    string text = (warn.Count > 0 ? string.Join("\n", warn.ToArray()) + "\n\n" : "") + "Thoát HOLO POS? Dữ liệu sẽ được sao lưu trước khi tắt.";
+                    if (MessageBox.Show(text, "Thoát HOLO POS", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 }
                 catch { }
             }
             exiting = true;
-            tray.ShowBalloonTip(2000, "POS HoloAI", "Đang sao lưu và tắt…", ToolTipIcon.Info);
+            tray.ShowBalloonTip(2000, "HOLO POS", "Đang sao lưu và tắt…", ToolTipIcon.Info);
             try { if (port > 0) Call("POST", "shutdown", 90000); } catch { }
             try
             {

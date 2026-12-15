@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# POS HoloAI — bản chạy máy chủ (VPS). Xem docs/user-guide/cai-dat-may-chu-vps.md
+# HOLO POS — bản chạy máy chủ (VPS). Xem docs/user-guide/cai-dat-may-chu-vps.md
 # Build:  docker build -t pos-holoai .
 FROM node:26-bookworm-slim AS build
 WORKDIR /src

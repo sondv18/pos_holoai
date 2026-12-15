@@ -61,7 +61,7 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
         <LangSwitch />
       </div>
       <form onSubmit={submit} className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-lg lg:p-8">
-        <h1 className="text-2xl font-bold">{t('Chào mừng đến với POS HoloAI')}</h1>
+        <h1 className="text-2xl font-bold">{t('Chào mừng đến với HOLO POS')}</h1>
         <p className="mb-6 text-slate-500">
           {server ? t('Thiết lập cửa hàng lần đầu trên máy chủ.') : t('Thiết lập cửa hàng lần đầu. Mọi dữ liệu chỉ lưu trên máy tính này.')}
         </p>

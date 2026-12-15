@@ -35,7 +35,7 @@ export function LoginPage({ onLogin }: { onLogin: () => Promise<void> }) {
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-2xl font-bold text-white">H</div>
-          <h1 className="text-2xl font-bold">POS HoloAI</h1>
+          <h1 className="text-2xl font-bold">HOLO POS</h1>
           <p className="text-sm text-slate-500">{t('Đăng nhập để bắt đầu bán hàng')}</p>
         </div>
         <div className="space-y-4">

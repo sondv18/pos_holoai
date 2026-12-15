@@ -1,4 +1,4 @@
-# POS HoloAI — ghi chú cho AI/agent
+# HOLO POS — ghi chú cho AI/agent
 
 - Monorepo pnpm: `apps/server` (Fastify + node:sqlite), `apps/web` (React/Vite/Tailwind 4), `packages/shared`, `launcher` (C# 5, .NET 4.8, build bằng `launcher/build.ps1`), `installer` (NSIS).
 - Node portable ở `.tools/node` (gitignore): trong bash `export PATH="$PWD/.tools/node:$PATH"`.

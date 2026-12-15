@@ -1,8 +1,8 @@
-POS HoloAI - HƯỚNG DẪN NHANH
+HOLO POS - HƯỚNG DẪN NHANH
 ============================
 
 1. KHỞI ĐỘNG
-   - Bấm biểu tượng "POS HoloAI" trên màn hình. Cửa sổ bán hàng tự mở.
+   - Bấm biểu tượng "HOLO POS" trên màn hình. Cửa sổ bán hàng tự mở.
    - Biểu tượng nhỏ ở khay hệ thống (góc phải thanh tác vụ): bấm đúp để mở lại
      màn hình bán hàng; chuột phải để Sao lưu ngay / Mở thư mục dữ liệu / Thoát.
    - Muốn dùng Chrome thay cửa sổ bán hàng: chuột phải biểu tượng khay > Mở bằng

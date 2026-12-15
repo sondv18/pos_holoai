@@ -16,8 +16,8 @@ const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('
 const json = JSON.parse(execSync('pnpm licenses list --prod --json', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 const bad = [];
 const parts = [
-  'POS HoloAI - giấy phép của các thành phần bên thứ ba đi kèm bản phát hành',
-  'POS HoloAI phát hành theo GPL-3.0-or-later. Các thành phần dưới đây giữ giấy phép riêng của chúng.',
+  'HOLO POS - giấy phép của các thành phần bên thứ ba đi kèm bản phát hành',
+  'HOLO POS phát hành theo GPL-3.0-or-later. Các thành phần dưới đây giữ giấy phép riêng của chúng.',
   '',
   'Node.js runtime: MIT và các giấy phép đi kèm - xem runtime/LICENSE',
   '',

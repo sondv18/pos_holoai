@@ -64,7 +64,7 @@ const en: Record<string, string> = {
   'Mật khẩu không đúng hoặc file đã bị hỏng': 'Incorrect password or the file is corrupted',
   'File sao lưu không hợp lệ hoặc bị hỏng': 'The backup file is invalid or corrupted',
   'File sao lưu thiếu dữ liệu': 'The backup file is missing data',
-  'Không phải file sao lưu của POS HoloAI': 'Not a POS HoloAI backup file',
+  'Không phải file sao lưu của HOLO POS': 'Not a HOLO POS backup file',
   'Checksum không khớp: file sao lưu đã bị hỏng': 'Checksum mismatch: the backup file is corrupted',
   'File sao lưu được tạo từ phiên bản phần mềm mới hơn. Hãy cập nhật phần mềm trước khi khôi phục.': 'The backup file was created by a newer version of the software. Please update the software before restoring.',
   'Dữ liệu trong file sao lưu bị lỗi: {detail}': 'The data in the backup file is corrupted: {detail}',
@@ -236,7 +236,7 @@ const en: Record<string, string> = {
 
   // ---- Trang in tem mã vạch (labels.ts)
   'Hết hạn': 'Expired',
-  'Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong POS HoloAI.': 'This label print job has expired. Create it again from the Print labels screen in POS HoloAI.',
+  'Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong HOLO POS.': 'This label print job has expired. Create it again from the Print labels screen in HOLO POS.',
   'In tem mã vạch – {n} tem': 'Print barcode labels – {n} labels',
   'tem': 'labels',
   'Khổ': 'Size',

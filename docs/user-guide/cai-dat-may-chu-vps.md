@@ -1,4 +1,4 @@
-# Cài POS HoloAI lên máy chủ (VPS)
+# Cài HOLO POS lên máy chủ (VPS)
 
 Dùng khi bạn muốn **nhân viên và chủ cửa hàng vào phần mềm bằng trình duyệt Chrome từ bất cứ đâu**, kể cả bằng mạng 4G trên điện thoại. Nếu chỉ bán trên một máy tại quầy, dùng bản cài Windows (`Setup.exe`) là đủ, không cần làm theo tài liệu này.
 
@@ -24,7 +24,7 @@ sudo bash install.sh
 Script sẽ:
 1. Cài Docker (nếu máy chưa có).
 2. Hỏi tên miền, tạo thư mục `/opt/pos-holoai`.
-3. Tải và chạy POS HoloAI cùng Caddy (tự cấp HTTPS).
+3. Tải và chạy HOLO POS cùng Caddy (tự cấp HTTPS).
 4. In ra **mã khởi tạo cửa hàng lần đầu**.
 
 Mở `https://<tên miền của bạn>`, nhập **mã khởi tạo**, tên cửa hàng và tài khoản chủ cửa hàng. Mã khởi tạo chống người lạ chiếm cửa hàng trong khoảng thời gian bạn chưa thiết lập; sau khi thiết lập xong, mã tự hết hiệu lực.
@@ -37,7 +37,7 @@ cd /opt/pos-holoai && docker compose logs pos | grep "Mã khởi tạo"
 
 ## 3. Cài như ứng dụng trên điện thoại
 
-Mở địa chỉ POS bằng Chrome trên điện thoại, bấm menu ⋮ rồi chọn **Thêm vào màn hình chính** (iPhone: Safari, nút Chia sẻ, **Thêm vào MH chính**). Biểu tượng POS HoloAI xuất hiện như một ứng dụng.
+Mở địa chỉ POS bằng Chrome trên điện thoại, bấm menu ⋮ rồi chọn **Thêm vào màn hình chính** (iPhone: Safari, nút Chia sẻ, **Thêm vào MH chính**). Biểu tượng HOLO POS xuất hiện như một ứng dụng.
 
 Trên điện thoại có thanh điều hướng dưới đáy: **Tổng quan, Đơn bán, Tồn kho, Báo cáo** và nút **Thêm** để mở toàn bộ menu.
 

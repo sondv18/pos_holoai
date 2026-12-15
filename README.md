@@ -1,4 +1,4 @@
-# POS HoloAI
+# HOLO POS
 
 Phần mềm bán hàng cho cửa hàng nhỏ (tạp hóa, vật tư, điện nước, phụ tùng), dùng theo một trong hai cách:
 
@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/sondv18/pos_holoai/main/deploy/inst
 sudo bash install.sh
 ```
 
-Chi tiết: [Cài POS HoloAI lên máy chủ](docs/user-guide/cai-dat-may-chu-vps.md). Image: `ghcr.io/sondv18/pos_holoai`.
+Chi tiết: [Cài HOLO POS lên máy chủ](docs/user-guide/cai-dat-may-chu-vps.md). Image: `ghcr.io/sondv18/pos_holoai`.
 
 ## Phát triển
 
@@ -65,4 +65,4 @@ Cấu trúc:
 
 ## Giấy phép
 
-Copyright © POS HoloAI contributors. Phát hành theo [GNU GPL v3 hoặc mới hơn](LICENSE). Phần mềm cung cấp "nguyên trạng", không bảo hành. Các thành phần bên thứ ba giữ giấy phép riêng (xem `THIRD_PARTY_LICENSES.txt` trong bản phát hành).
+Copyright © HOLO POS contributors. Phát hành theo [GNU GPL v3 hoặc mới hơn](LICENSE). Phần mềm cung cấp "nguyên trạng", không bảo hành. Các thành phần bên thứ ba giữ giấy phép riêng (xem `THIRD_PARTY_LICENSES.txt` trong bản phát hành).

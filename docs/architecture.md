@@ -1,4 +1,4 @@
-# Kiến trúc POS HoloAI
+# Kiến trúc HOLO POS
 
 ```
 PosHoloAI.exe (C# launcher, khay hệ thống)

@@ -3,7 +3,7 @@
 const en: Record<string, string> = {
   'Cửa hàng': 'Store',
   // App / kết nối
-  'Không kết nối được máy chủ POS HoloAI': 'Cannot connect to the POS HoloAI server',
+  'Không kết nối được máy chủ HOLO POS': 'Cannot connect to the HOLO POS server',
   'Hãy mở lại ứng dụng từ biểu tượng trên màn hình.': 'Please reopen the app from its desktop icon.',
   'Thử lại': 'Retry',
   'Không kết nối được máy chủ POS. Kiểm tra ứng dụng còn chạy không.': 'Cannot connect to the POS server. Check that the app is still running.',
@@ -92,7 +92,7 @@ const en: Record<string, string> = {
   'Mật khẩu (tối thiểu 8 ký tự)': 'Password (at least 8 characters)',
   'Mã PIN (4–6 chữ số)': 'PIN (4–6 digits)',
   'Kiểm tra lại: {field}': 'Please check: {field}',
-  'Chào mừng đến với POS HoloAI': 'Welcome to POS HoloAI',
+  'Chào mừng đến với HOLO POS': 'Welcome to HOLO POS',
   'Thiết lập cửa hàng lần đầu trên máy chủ.': 'First-time store setup on the server.',
   'Thiết lập cửa hàng lần đầu. Mọi dữ liệu chỉ lưu trên máy tính này.': 'First-time store setup. All data is stored only on this computer.',
   'Mã khởi tạo *': 'Setup code *',

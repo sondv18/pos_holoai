@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Cài POS HoloAI lên VPS Ubuntu/Debian (Docker + Caddy HTTPS). Chạy bằng quyền root:
+# Cài HOLO POS lên VPS Ubuntu/Debian (Docker + Caddy HTTPS). Chạy bằng quyền root:
 #   curl -fsSL https://raw.githubusercontent.com/sondv18/pos_holoai/main/deploy/install.sh -o install.sh
 #   sudo bash install.sh
 set -euo pipefail

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# POS HoloAI chạy trên VPS: Caddy (HTTPS tự động) -> POS. Cấu hình trong file .env cạnh file này.
+# HOLO POS chạy trên VPS: Caddy (HTTPS tự động) -> POS. Cấu hình trong file .env cạnh file này.
 # Chạy:      docker compose up -d
 # Mã khởi tạo lần đầu:  docker compose logs pos
 # Cập nhật:  docker compose pull && docker compose up -d

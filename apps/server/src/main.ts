@@ -135,10 +135,10 @@ async function main(): Promise<void> {
     writeLauncherConfig(ctx);
   }
   if (server) {
-    console.log(`POS HoloAI ${VERSION} (chế độ máy chủ) lắng nghe ${host}:${port}, tên miền: ${server.allowedHosts.join(', ')} (dữ liệu: ${dataDir})`);
+    console.log(`HOLO POS ${VERSION} (chế độ máy chủ) lắng nghe ${host}:${port}, tên miền: ${server.allowedHosts.join(', ')} (dữ liệu: ${dataDir})`);
     if (!isSetupDone(ctx)) console.log(`>>> Mã khởi tạo cửa hàng lần đầu: ${server.setupToken}`);
   } else {
-    console.log(`POS HoloAI ${VERSION} đang chạy tại http://127.0.0.1:${port} (dữ liệu: ${dataDir})`);
+    console.log(`HOLO POS ${VERSION} đang chạy tại http://127.0.0.1:${port} (dữ liệu: ${dataDir})`);
   }
 
   // Tác vụ định kỳ: sao lưu hằng ngày, kiểm tra toàn vẹn hằng tuần

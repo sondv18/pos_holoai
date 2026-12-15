@@ -1,4 +1,4 @@
-# Đóng góp cho POS HoloAI
+# Đóng góp cho HOLO POS
 
 1. Cài Node.js ≥ 26 và pnpm 10 (hoặc dùng bản portable trong `.tools/node`, đã gitignore).
 2. `pnpm install`, `pnpm test`, `pnpm typecheck`, `pnpm lint` phải xanh trước khi gửi PR.

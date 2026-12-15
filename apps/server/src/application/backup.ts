@@ -225,7 +225,7 @@ export function validateBackup(ctx: AppContext, buf: Buffer, password?: string):
   const db = files['pos.db'];
   if (!mf || !db) throw badRequest('File sao lưu thiếu dữ liệu');
   const manifest = JSON.parse(strFromU8(mf)) as Manifest;
-  if (manifest.app !== 'pos-holoai') throw badRequest('Không phải file sao lưu của POS HoloAI');
+  if (manifest.app !== 'pos-holoai') throw badRequest('Không phải file sao lưu của HOLO POS');
   const dbBuf = Buffer.from(db);
   if (sha256(dbBuf) !== manifest.dbSha256) throw badRequest('Checksum không khớp: file sao lưu đã bị hỏng');
   const known = MIGRATIONS.map((m) => m.name);
