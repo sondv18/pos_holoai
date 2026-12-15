@@ -7,6 +7,7 @@ import { barcodeSvg, type ProductDto } from '@pos/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { money } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t } from '../lib/i18n.ts';
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select } from '../components/ui.tsx';
 
 interface Row {
@@ -65,10 +66,10 @@ export default function Labels() {
       if (useApp.getState().mode === 'server') {
         // Máy chủ: mở tab mới ngay trên trình duyệt đang dùng (máy in tem cắm ở máy này).
         window.open(job.path, '_blank', 'noopener');
-        toast('Đã mở trang in tem trong tab mới');
+        toast(t('Đã mở trang in tem trong tab mới'));
       } else {
         await api.post('/system/open-external', { path: job.path });
-        toast('Đã mở trang in tem trong trình duyệt mặc định');
+        toast(t('Đã mở trang in tem trong trình duyệt mặc định'));
       }
     } catch (e) {
       toast(errMsg(e), 'error');
@@ -79,11 +80,13 @@ export default function Labels() {
 
   return (
     <div>
-      <PageHeader title="In tem mã vạch">Tem được mở trong trình duyệt mặc định để chọn máy in tem riêng (không đi qua máy in hóa đơn).</PageHeader>
+      <PageHeader title={t('In tem mã vạch')}>
+        {useApp.getState().mode === 'server' ? t('Tem được mở trong tab mới để chọn máy in tem riêng (không đi qua máy in hóa đơn).') : t('Tem được mở trong trình duyệt mặc định để chọn máy in tem riêng (không đi qua máy in hóa đơn).')}
+      </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <Card title={`Danh sách tem (${total})`}>
+        <Card title={t('Danh sách tem ({n})', { n: total })}>
           <div className="relative mb-3">
-            <Input placeholder="Tìm sản phẩm để thêm…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input placeholder={t('Tìm sản phẩm để thêm…')} value={q} onChange={(e) => setQ(e.target.value)} />
             {q && !!found.data?.items.length && (
               <div className="absolute z-10 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg">
                 {found.data.items.map((p) => (
@@ -104,21 +107,21 @@ export default function Labels() {
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500">
               <tr>
-                <th>Sản phẩm</th>
-                <th>Mã in</th>
-                <th className="text-right">Giá</th>
-                <th className="w-28">Số tem</th>
+                <th className="pr-2">{t('Sản phẩm')}</th>
+                <th className="hidden pr-2 lg:table-cell">{t('Mã in')}</th>
+                <th className="pr-2 text-right">{t('Giá')}</th>
+                <th className="w-20 lg:w-28">{t('Số tem')}</th>
                 <th className="w-8" />
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.productUnitId} className="border-t border-slate-100">
-                  <td className="py-1.5">
+                  <td className="py-1.5 pr-2">
                     {r.name} <span className="text-slate-400">({r.unitName})</span>
                   </td>
-                  <td className="font-mono text-xs">{r.code}</td>
-                  <td className="text-right tabular">{money(r.price)}</td>
+                  <td className="hidden pr-2 font-mono text-xs lg:table-cell">{r.code}</td>
+                  <td className="pr-2 text-right tabular">{money(r.price)}</td>
                   <td>
                     <Input type="number" min={1} max={500} className="h-8" value={r.copies} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, copies: Math.max(1, Math.min(500, Number(e.target.value) || 1)) } : x)))} />
                   </td>
@@ -132,26 +135,28 @@ export default function Labels() {
               {!rows.length && (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-slate-400">
-                    Chưa có sản phẩm nào
+                    {t('Chưa có sản phẩm nào')}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-          {rows.some((r) => r.code.length !== 13) && <div className="mt-2 text-xs text-slate-500">Sản phẩm chưa có mã vạch sẽ in mã hàng (Code 128). Có thể tạo mã vạch nội bộ trong màn hình Sản phẩm.</div>}
+          {rows.some((r) => r.code.length !== 13) && <div className="mt-2 text-xs text-slate-500">{t('Sản phẩm chưa có mã vạch sẽ in mã hàng (Code 128). Có thể tạo mã vạch nội bộ trong màn hình Sản phẩm.')}</div>}
         </Card>
-        <Card title="Mẫu tem">
+        <Card title={t('Mẫu tem')}>
           <div className="space-y-3">
-            <Field label="Khổ giấy">
+            <Field label={t('Khổ giấy')}>
               <Select value={template} onChange={(e) => setTemplate(e.target.value)}>
-                <option value="a4-3x8">A4 – 3×8 tem (70×37mm)</option>
-                <option value="a4-4x10">A4 – 4×10 tem (52,5×29,7mm)</option>
-                <option value="roll-40x30">Cuộn tem 40×30mm</option>
-                <option value="roll-50x30">Cuộn tem 50×30mm</option>
+                <option value="a4-3x8">{t('A4 – 3×8 tem (70×37mm)')}</option>
+                <option value="a4-4x10">{t('A4 – 4×10 tem (52,5×29,7mm)')}</option>
+                <option value="roll-40x30">{t('Cuộn tem 40×30mm')}</option>
+                <option value="roll-50x30">{t('Cuộn tem 50×30mm')}</option>
               </Select>
             </Field>
-            <Checkbox checked={showPrice} onChange={setShowPrice} label="In giá bán lẻ" />
-            <Checkbox checked={showStore} onChange={setShowStore} label="In tên cửa hàng" />
+            <div className="flex flex-col gap-2">
+              <Checkbox checked={showPrice} onChange={setShowPrice} label={t('In giá bán lẻ')} />
+              <Checkbox checked={showStore} onChange={setShowStore} label={t('In tên cửa hàng')} />
+            </div>
             {rows[0] && (
               <div className="rounded border border-dashed border-slate-300 p-3 text-center">
                 <div className="text-xs font-bold">{rows[0].name}</div>
@@ -159,9 +164,9 @@ export default function Labels() {
                 {showPrice && <div className="text-sm font-bold">{money(rows[0].price)}</div>}
               </div>
             )}
-            <Alert kind="info">Lần đầu in: chọn máy in tem, khổ giấy đúng, tỷ lệ 100% và tắt đầu/chân trang trong hộp thoại in.</Alert>
+            <Alert kind="info">{t('Lần đầu in: chọn máy in tem, khổ giấy đúng, tỷ lệ 100% và tắt đầu/chân trang trong hộp thoại in.')}</Alert>
             <Button className="w-full" disabled={!rows.length} loading={busy} onClick={() => void print()}>
-              <Printer size={16} /> In {total} tem
+              <Printer size={16} /> {t('In {n} tem', { n: total })}
             </Button>
           </div>
         </Card>

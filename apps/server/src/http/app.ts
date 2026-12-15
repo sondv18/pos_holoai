@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ZodError } from 'zod';
+import { isLang, translate, translateMessage, type Lang } from '@pos/shared';
 import type { Actor, AppContext } from '../core/context.ts';
 import { AppError } from '../core/errors.ts';
 import { resolveSession } from '../application/auth.ts';
@@ -24,6 +25,14 @@ export interface BuildOptions {
   port?: number;
   /** Fastify trustProxy (chế độ máy chủ sau Caddy/Nginx): danh sách IP/dải tin cậy, vd. 'loopback,uniquelocal'. */
   trustProxy?: string | boolean;
+}
+
+/** Ngôn ngữ của yêu cầu: tham số ?lang= (trang mở bằng liên kết) hoặc header X-Lang; mặc định tiếng Việt. */
+export function reqLang(req: FastifyRequest): Lang {
+  const qv = (req.query as Record<string, unknown> | undefined)?.lang;
+  if (isLang(qv)) return qv;
+  const h = req.headers['x-lang'];
+  return isLang(h) ? h : 'vi';
 }
 
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
@@ -56,15 +65,15 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     const host = (req.headers.host ?? '').toLowerCase();
     const hostname = host.replace(/:\d+$/, '');
     if (!allowedHosts.has(hostname)) {
-      return reply.code(421).send({ code: 'BAD_HOST', message: 'Host không hợp lệ' });
+      return reply.code(421).send({ code: 'BAD_HOST', message: translate(reqLang(req), 'Host không hợp lệ') });
     }
     const origin = req.headers.origin;
     if (origin && origin !== 'null') {
       try {
         const o = new URL(origin);
-        if (o.host.toLowerCase() !== host) return reply.code(403).send({ code: 'BAD_ORIGIN', message: 'Origin không hợp lệ' });
+        if (o.host.toLowerCase() !== host) return reply.code(403).send({ code: 'BAD_ORIGIN', message: translate(reqLang(req), 'Origin không hợp lệ') });
       } catch {
-        return reply.code(403).send({ code: 'BAD_ORIGIN', message: 'Origin không hợp lệ' });
+        return reply.code(403).send({ code: 'BAD_ORIGIN', message: translate(reqLang(req), 'Origin không hợp lệ') });
       }
     }
   });
@@ -108,13 +117,15 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   });
 
   app.setErrorHandler((err: any, req, reply) => {
+    const lang = reqLang(req);
+    const tm = (m: string) => translateMessage(lang, m);
     if (err instanceof AppError) {
-      return reply.code(err.status).send({ code: err.code, message: err.message, details: err.details, requestId: req.id });
+      return reply.code(err.status).send({ code: err.code, message: tm(err.message), details: err.details, requestId: req.id });
     }
     if (err instanceof ZodError) {
       return reply.code(422).send({
         code: 'VALIDATION',
-        message: 'Dữ liệu không hợp lệ: ' + err.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+        message: translate(lang, 'Dữ liệu không hợp lệ') + ': ' + err.issues.map((i) => `${i.path.join('.') || 'body'}: ${tm(i.message)}`).join('; '),
         details: err.issues,
         requestId: req.id,
       });
@@ -124,14 +135,14 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     }
     const msg = String(err?.message ?? '');
     if (/SQLITE_BUSY|database is locked/i.test(msg)) {
-      return reply.code(503).send({ code: 'DB_BUSY', message: 'Cơ sở dữ liệu đang bận, vui lòng thử lại', requestId: req.id });
+      return reply.code(503).send({ code: 'DB_BUSY', message: translate(lang, 'Cơ sở dữ liệu đang bận, vui lòng thử lại'), requestId: req.id });
     }
     if (/SQLITE_FULL|disk I\/O|SQLITE_IOERR|readonly/i.test(msg)) {
       req.log.error(err);
-      return reply.code(507).send({ code: 'DB_WRITE_FAILED', message: 'Không ghi được dữ liệu (ổ đĩa đầy hoặc lỗi ổ đĩa). Hãy kiểm tra máy tính.', requestId: req.id });
+      return reply.code(507).send({ code: 'DB_WRITE_FAILED', message: translate(lang, 'Không ghi được dữ liệu (ổ đĩa đầy hoặc lỗi ổ đĩa). Hãy kiểm tra máy tính.'), requestId: req.id });
     }
     req.log.error(err);
-    return reply.code(500).send({ code: 'INTERNAL', message: 'Lỗi hệ thống. Mã tra cứu: ' + req.id, requestId: req.id });
+    return reply.code(500).send({ code: 'INTERNAL', message: translate(lang, 'Lỗi hệ thống. Mã tra cứu: {id}', { id: req.id }), requestId: req.id });
   });
 
   await registerRoutes(app, ctx, { port: opts.port ?? 0 });
@@ -146,10 +157,10 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
       if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/assets/')) {
         return reply.type('text/html; charset=utf-8').send(indexHtml);
       }
-      return reply.code(404).send({ code: 'NOT_FOUND', message: 'Không tìm thấy' });
+      return reply.code(404).send({ code: 'NOT_FOUND', message: translate(reqLang(req), 'Không tìm thấy') });
     });
   } else {
-    app.setNotFoundHandler((_req, reply) => reply.code(404).send({ code: 'NOT_FOUND', message: 'Không tìm thấy' }));
+    app.setNotFoundHandler((req, reply) => reply.code(404).send({ code: 'NOT_FOUND', message: translate(reqLang(req), 'Không tìm thấy') }));
   }
 
   return app;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { formatDate, formatDateTime } from '@pos/shared';
+import { formatDate, formatDateTime, translate, type Lang } from '@pos/shared';
 import type { Row } from '../db/database.ts';
 import type { AppContext } from '../core/context.ts';
 
@@ -55,7 +55,9 @@ export function revenueSummary(ctx: AppContext, r: Range) {
   };
 }
 
-export function revenueBy(ctx: AppContext, r: Range, groupBy: GroupBy) {
+export function revenueBy(ctx: AppContext, r: Range, groupBy: GroupBy, lang: Lang = 'vi') {
+  // Nhãn cố định (không phải dữ liệu người dùng) theo ngôn ngữ yêu cầu; đưa vào SQL dạng chuỗi hằng đã thoát dấu nháy.
+  const sqlText = (vi: string) => `'${translate(lang, vi).replace(/'/g, "''")}'`;
   const sid = ctx.storeId();
   const tz = ctx.tz();
   if (groupBy === 'day') {
@@ -80,7 +82,7 @@ export function revenueBy(ctx: AppContext, r: Range, groupBy: GroupBy) {
   }
   if (groupBy === 'cashier' || groupBy === 'customer') {
     const col = groupBy === 'cashier' ? 's.cashier_id' : "COALESCE(s.customer_id, '')";
-    const label = groupBy === 'cashier' ? 'u.full_name' : "COALESCE(s.customer_name_snapshot, 'Khách lẻ')";
+    const label = groupBy === 'cashier' ? 'u.full_name' : `COALESCE(s.customer_name_snapshot, ${sqlText('Khách lẻ')})`;
     const rows = ctx.db.all<Row>(
       `SELECT ${col} AS k, ${label} AS label, COUNT(*) AS orders, SUM(s.gross_minor) AS gross, SUM(s.discount_minor) AS discount, SUM(s.total_minor) AS net, SUM(s.cogs_minor) AS cogs
        FROM sales s JOIN users u ON u.id = s.cashier_id WHERE s.store_id = ? AND s.status = 'completed' AND s.sold_at >= ? AND s.sold_at < ?
@@ -100,14 +102,14 @@ export function revenueBy(ctx: AppContext, r: Range, groupBy: GroupBy) {
       r.to,
     );
     const debt = ctx.db.get<Row>("SELECT COUNT(*) AS n, COALESCE(SUM(debt_minor),0) AS d FROM sales WHERE store_id = ? AND status = 'completed' AND debt_minor > 0 AND sold_at >= ? AND sold_at < ?", sid, r.from, r.to)!;
-    const LABEL: Record<string, string> = { cash: 'Tiền mặt', bank_transfer: 'Chuyển khoản', card: 'Thẻ' };
+    const LABEL: Record<string, string> = { cash: translate(lang, 'Tiền mặt'), bank_transfer: translate(lang, 'Chuyển khoản'), card: translate(lang, 'Thẻ') };
     const out = rows.map((x) => ({ key: x.k, label: LABEL[x.k] ?? x.k, orders: x.orders, qtyMilli: null, grossMinor: null, discountMinor: null, netMinor: x.amount, cogsMinor: null, profitMinor: null }));
-    if (debt.d > 0) out.push({ key: 'debt', label: 'Ghi nợ', orders: debt.n, qtyMilli: null, grossMinor: null, discountMinor: null, netMinor: debt.d, cogsMinor: null, profitMinor: null });
+    if (debt.d > 0) out.push({ key: 'debt', label: translate(lang, 'Ghi nợ'), orders: debt.n, qtyMilli: null, grossMinor: null, discountMinor: null, netMinor: debt.d, cogsMinor: null, profitMinor: null });
     return out;
   }
   // product / category: dựa trên sale_items (line_total đã trừ chiết khấu phân bổ)
   const keyCol = groupBy === 'product' ? 'si.variant_id' : "COALESCE(p.category_id, '')";
-  const labelCol = groupBy === 'product' ? 'MAX(si.name_snapshot)' : "COALESCE(MAX(c.name), 'Chưa phân loại')";
+  const labelCol = groupBy === 'product' ? 'MAX(si.name_snapshot)' : `COALESCE(MAX(c.name), ${sqlText('Chưa phân loại')})`;
   const rows = ctx.db.all<Row>(
     `SELECT ${keyCol} AS k, ${labelCol} AS label, COUNT(DISTINCT s.id) AS orders, SUM(si.base_qty_milli) AS qty,
             SUM(si.gross_minor) AS gross, SUM(si.discount_minor + si.allocated_order_discount_minor) AS discount, SUM(si.line_total_minor) AS net, SUM(si.cogs_minor) AS cogs

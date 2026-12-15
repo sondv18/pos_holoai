@@ -2,7 +2,8 @@
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
-import { dt, money, METHOD_LABEL } from '../lib/format.ts';
+import { dt, money, methodLabel } from '../lib/format.ts';
+import { t } from '../lib/i18n.ts';
 import { Line, PrintShell } from './PrintShell.tsx';
 
 export default function PrintDebt() {
@@ -14,21 +15,21 @@ export default function PrintDebt() {
       {() =>
         p && (
           <>
-            <div className="c big">PHIẾU THU NỢ</div>
-            <div className="c">Số: {p.docNo}</div>
+            <div className="c big">{t('PHIẾU THU NỢ')}</div>
+            <div className="c">{t('Số: {no}', { no: p.docNo })}</div>
             <div className="c">{dt(p.paidAt)}</div>
             <hr />
-            <div>Khách hàng: {p.customerName}</div>
-            <div>Hình thức: {METHOD_LABEL[p.method] ?? p.method}</div>
-            {p.note && <div>Ghi chú: {p.note}</div>}
+            <div>{t('Khách hàng: {name}', { name: p.customerName })}</div>
+            <div>{t('Hình thức: {method}', { method: methodLabel(p.method) })}</div>
+            {p.note && <div>{t('Ghi chú: {note}', { note: p.note })}</div>}
             <hr />
-            <Line l="Số tiền thu" r={money(p.amountMinor)} b />
-            <Line l="Còn nợ" r={money(p.balanceAfterMinor)} />
+            <Line l={t('Số tiền thu')} r={money(p.amountMinor)} b />
+            <Line l={t('Còn nợ')} r={money(p.balanceAfterMinor)} />
             <hr />
-            <div>Người thu: {p.cashierName}</div>
+            <div>{t('Người thu: {name}', { name: p.cashierName })}</div>
             <div className="row" style={{ marginTop: 16 }}>
-              <span>Khách hàng ký</span>
-              <span>Người thu ký</span>
+              <span>{t('Khách hàng ký')}</span>
+              <span>{t('Người thu ký')}</span>
             </div>
             <div style={{ height: 40 }} />
           </>

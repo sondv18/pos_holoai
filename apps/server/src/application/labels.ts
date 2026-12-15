@@ -2,7 +2,7 @@
 // In tem mã vạch: tạo "lệnh in" có token ngắn hạn, trang in HTML được server dựng sẵn
 // để mở bằng trình duyệt mặc định (không bị --kiosk-printing đẩy sang máy in hóa đơn).
 import { z } from 'zod';
-import { barcodeSvg, formatMoney } from '@pos/shared';
+import { barcodeSvg, formatMoney, translate, type Lang } from '@pos/shared';
 import type { Actor, AppContext } from '../core/context.ts';
 import { randomToken } from '../core/ids.ts';
 import { badRequest, notFound } from '../core/errors.ts';
@@ -27,12 +27,14 @@ interface Job {
   labels: Label[];
   input: LabelJobInput;
   storeName: string;
+  /** Ngôn ngữ giao diện lúc tạo lệnh in (trang in mở bằng trình duyệt ngoài không gửi X-Lang). */
+  lang: Lang;
   expires: number;
 }
 const jobs = new Map<string, Job>();
 const TTL = 30 * 60_000;
 
-export function createLabelJob(ctx: AppContext, actor: Actor, input: LabelJobInput): { token: string; path: string; count: number } {
+export function createLabelJob(ctx: AppContext, actor: Actor, input: LabelJobInput, lang: Lang = 'vi'): { token: string; path: string; count: number } {
   const labels: Label[] = [];
   let total = 0;
   for (const it of input.items) {
@@ -54,7 +56,7 @@ export function createLabelJob(ctx: AppContext, actor: Actor, input: LabelJobInp
   const now = Date.now();
   for (const [k, j] of jobs) if (j.expires < now) jobs.delete(k);
   const token = randomToken();
-  jobs.set(token, { labels, input, storeName: ctx.store()?.name ?? '', expires: now + TTL });
+  jobs.set(token, { labels, input, storeName: ctx.store()?.name ?? '', lang, expires: now + TTL });
   ctx.audit(actor, 'labels.print', 'label_job', token.slice(0, 8), { labels: labels.length, template: input.template });
   return { token, path: `/label-print/${token}`, count: labels.length };
 }
@@ -68,11 +70,14 @@ const TEMPLATES: Record<LabelJobInput['template'], { page: string; cols: number;
   'roll-50x30': { page: '50mm 30mm', cols: 1, w: '50mm', h: '30mm', gap: '0mm', margin: '0mm', perPage: 1, name: 'Cuộn 50×30mm' },
 };
 
-export function renderLabelJob(token: string): string {
+export function renderLabelJob(token: string, langOverride?: Lang): string {
   const job = jobs.get(token);
   if (!job || job.expires < Date.now()) {
-    return `<!doctype html><meta charset="utf-8"><title>Hết hạn</title><body style="font-family:sans-serif;padding:2rem">Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong POS HoloAI.</body>`;
+    const l = langOverride ?? 'vi';
+    return `<!doctype html><html lang="${l}"><meta charset="utf-8"><title>${esc(translate(l, 'Hết hạn'))}</title><body style="font-family:sans-serif;padding:2rem">${esc(translate(l, 'Lệnh in tem đã hết hạn. Hãy tạo lại từ màn hình In tem trong POS HoloAI.'))}</body></html>`;
   }
+  const lang = langOverride ?? job.lang;
+  const tr = (s: string, params?: Record<string, string | number>) => translate(lang, s, params);
   const t = TEMPLATES[job.input.template];
   const small = t.w === '40mm' || t.w === '52.5mm';
   const cells = job.labels
@@ -86,7 +91,7 @@ export function renderLabelJob(token: string): string {
     )
     .join('\n');
   return `<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>In tem mã vạch – ${job.labels.length} tem</title>
+<html lang="${lang}"><head><meta charset="utf-8"><title>${esc(tr('In tem mã vạch – {n} tem', { n: job.labels.length }))}</title>
 <style>
 @page { size: ${t.page}; margin: ${t.margin}; }
 * { box-sizing: border-box; }
@@ -106,7 +111,7 @@ body { margin: 0; font-family: Arial, 'Segoe UI', sans-serif; color: #000; }
 </style>
 <script src="/label-print.js" defer></script>
 </head><body>
-<div class="bar"><b>${job.labels.length} tem</b> · Khổ ${esc(t.name)} · Trong hộp thoại in: chọn đúng máy in tem, khổ giấy, tỷ lệ 100%, tắt "Đầu trang và chân trang".<button id="print-btn">In ngay</button></div>
+<div class="bar"><b>${job.labels.length} ${esc(tr('tem'))}</b> · ${esc(tr('Khổ'))} ${esc(tr(t.name))} · ${esc(tr('Trong hộp thoại in: chọn đúng máy in tem, khổ giấy, tỷ lệ 100%, tắt "Đầu trang và chân trang".'))}<button id="print-btn">${esc(tr('In ngay'))}</button></div>
 <div class="grid">${cells}</div>
 </body></html>`;
 }

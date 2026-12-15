@@ -5,9 +5,11 @@ import { VN_BANKS, type DiscountLimits } from '@pos/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { money } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t } from '../lib/i18n.ts';
 import { QrImage } from '../components/QrImage.tsx';
 import { ChangePassword } from './Users.tsx';
 import { Alert, Button, Card, Checkbox, Field, Input, MoneyInput, PageHeader, Select, Textarea } from '../components/ui.tsx';
+import { Appearance } from '../components/Appearance.tsx';
 
 export default function Settings() {
   const can = useApp((s) => s.can);
@@ -22,7 +24,8 @@ export default function Settings() {
   if (!admin)
     return (
       <div className="space-y-4">
-        <PageHeader title="Cài đặt" />
+        <PageHeader title={t('Cài đặt')} />
+        <Appearance />
         <ChangePassword />
       </div>
     );
@@ -34,7 +37,7 @@ export default function Settings() {
       const body = { ...f, bankBin: f.bankBin || null, bankAccountNo: f.bankAccountNo?.trim() || null, sessionIdleHours: Number(f.sessionIdleHours) || 12 };
       delete body.timezone;
       await api.put('/settings', body);
-      toast('Đã lưu cài đặt. Thay đổi về in im lặng có hiệu lực khi mở lại ứng dụng.');
+      toast(t('Đã lưu cài đặt. Thay đổi về in im lặng có hiệu lực khi mở lại ứng dụng.'));
       void qc.invalidateQueries({ queryKey: ['settings'] });
     } catch (e) {
       toast(errMsg(e), 'error');
@@ -45,56 +48,57 @@ export default function Settings() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Cài đặt"
+        title={t('Cài đặt')}
         actions={
           <Button onClick={() => void save()} loading={busy}>
-            Lưu cài đặt
+            {t('Lưu cài đặt')}
           </Button>
         }
       />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Thông tin cửa hàng (in trên hóa đơn)">
+        <Appearance />
+        <Card title={t('Thông tin cửa hàng (in trên hóa đơn)')}>
           <div className="space-y-3">
-            <Field label="Tên cửa hàng">
+            <Field label={t('Tên cửa hàng')}>
               <Input value={f.name} onChange={set('name')} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Số điện thoại">
+              <Field label={t('Số điện thoại')}>
                 <Input value={f.phone ?? ''} onChange={set('phone')} />
               </Field>
-              <Field label="Mã số thuế">
+              <Field label={t('Mã số thuế')}>
                 <Input value={f.taxCode ?? ''} onChange={set('taxCode')} />
               </Field>
             </div>
-            <Field label="Địa chỉ">
+            <Field label={t('Địa chỉ')}>
               <Input value={f.address ?? ''} onChange={set('address')} />
             </Field>
-            <Field label="Lời chào cuối hóa đơn">
+            <Field label={t('Lời chào cuối hóa đơn')}>
               <Textarea rows={2} value={f.receiptFooter ?? ''} onChange={set('receiptFooter')} />
             </Field>
-            <div className="text-xs text-slate-500">Múi giờ cửa hàng: {f.timezone} (lấy theo máy tính lúc thiết lập).</div>
+            <div className="text-xs text-slate-500">{t('Múi giờ cửa hàng: {tz} (lấy theo máy tính lúc thiết lập).', { tz: f.timezone })}</div>
           </div>
         </Card>
-        <Card title="In hóa đơn">
+        <Card title={t('In hóa đơn')}>
           <div className="space-y-3">
-            <Field label="Khổ giấy hóa đơn">
+            <Field label={t('Khổ giấy hóa đơn')}>
               <Select value={f.paperWidth} onChange={set('paperWidth')}>
                 <option value="80">80 mm</option>
                 <option value="58">58 mm</option>
               </Select>
             </Field>
-            <Checkbox checked={f.kioskPrinting} onChange={(v) => setF({ ...f, kioskPrinting: v })} label="In im lặng ra máy in mặc định (không hiện hộp thoại in)" />
+            <Checkbox checked={f.kioskPrinting} onChange={(v) => setF({ ...f, kioskPrinting: v })} label={t('In im lặng ra máy in mặc định (không hiện hộp thoại in)')} />
             <Alert kind="info">
-              In im lặng dùng máy in <b>mặc định của Windows</b>. Hãy đặt máy in hóa đơn làm mặc định. Tem mã vạch luôn mở trong trình duyệt riêng để chọn máy in tem. Cần mở lại ứng dụng sau khi đổi.
+              {t('In im lặng dùng máy in')} <b>{t('mặc định của Windows')}</b>. {t('Hãy đặt máy in hóa đơn làm mặc định. Tem mã vạch luôn mở trong trình duyệt riêng để chọn máy in tem. Cần mở lại ứng dụng sau khi đổi.')}
             </Alert>
-            <Checkbox checked={f.showQrOnReceipt} onChange={(v) => setF({ ...f, showQrOnReceipt: v })} label="In mã VietQR trên hóa đơn (để khách chuyển khoản)" />
+            <Checkbox checked={f.showQrOnReceipt} onChange={(v) => setF({ ...f, showQrOnReceipt: v })} label={t('In mã VietQR trên hóa đơn (để khách chuyển khoản)')} />
           </div>
         </Card>
-        <Card title="Tài khoản nhận chuyển khoản (VietQR)">
+        <Card title={t('Tài khoản nhận chuyển khoản (VietQR)')}>
           <div className="space-y-3">
-            <Field label="Ngân hàng">
+            <Field label={t('Ngân hàng')}>
               <Select value={f.bankBin ?? ''} onChange={set('bankBin')}>
-                <option value="">— Chưa cấu hình —</option>
+                <option value="">{t('— Chưa cấu hình —')}</option>
                 {VN_BANKS.map((b) => (
                   <option key={b.bin} value={b.bin}>
                     {b.name} ({b.bin})
@@ -103,24 +107,24 @@ export default function Settings() {
               </Select>
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Số tài khoản">
+              <Field label={t('Số tài khoản')}>
                 <Input value={f.bankAccountNo ?? ''} onChange={set('bankAccountNo')} />
               </Field>
-              <Field label="Tên chủ tài khoản">
+              <Field label={t('Tên chủ tài khoản')}>
                 <Input value={f.bankAccountName ?? ''} onChange={(e) => setF({ ...f, bankAccountName: e.target.value.toUpperCase() })} />
               </Field>
             </div>
             {f.bankBin && f.bankAccountNo && <VietQrTest />}
-            <div className="text-xs text-slate-500">Mã QR chỉ chứa thông tin tài khoản và số tiền; phần mềm không kết nối ngân hàng. Thu ngân tự kiểm tra tiền đã về.</div>
+            <div className="text-xs text-slate-500">{t('Mã QR chỉ chứa thông tin tài khoản và số tiền; phần mềm không kết nối ngân hàng. Thu ngân tự kiểm tra tiền đã về.')}</div>
           </div>
         </Card>
-        <Card title="Bán hàng & bảo mật">
+        <Card title={t('Bán hàng & bảo mật')}>
           <div className="space-y-3">
-            <Checkbox checked={f.allowNegativeStock} onChange={(v) => setF({ ...f, allowNegativeStock: v })} label="Cho phép bán khi tồn kho không đủ (tồn âm)" />
-            <Field label="Tự đăng xuất sau (giờ không thao tác)">
+            <Checkbox checked={f.allowNegativeStock} onChange={(v) => setF({ ...f, allowNegativeStock: v })} label={t('Cho phép bán khi tồn kho không đủ (tồn âm)')} />
+            <Field label={t('Tự đăng xuất sau (giờ không thao tác)')}>
               <Input type="number" min={1} max={72} className="w-28" value={f.sessionIdleHours} onChange={set('sessionIdleHours')} />
             </Field>
-            <Checkbox checked={f.updateCheckEnabled} onChange={(v) => setF({ ...f, updateCheckEnabled: v })} label="Tự kiểm tra phiên bản mới (chỉ gửi yêu cầu đọc thông tin phát hành, không gửi dữ liệu)" />
+            <Checkbox checked={f.updateCheckEnabled} onChange={(v) => setF({ ...f, updateCheckEnabled: v })} label={t('Tự kiểm tra phiên bản mới (chỉ gửi yêu cầu đọc thông tin phát hành, không gửi dữ liệu)')} />
           </div>
         </Card>
         <DiscountLimitsCard />
@@ -141,12 +145,12 @@ function VietQrTest() {
   return (
     <div>
       <Button size="sm" variant="outline" onClick={() => setShow(!show)}>
-        {show ? 'Ẩn' : 'Thử mã QR 10.000đ (lưu cài đặt trước)'}
+        {show ? t('Ẩn') : t('Thử mã QR 10.000đ (lưu cài đặt trước)')}
       </Button>
       {show && q.data && (
         <div className="mt-2 flex items-center gap-3">
           <QrImage text={q.data.payload} size={140} />
-          <div className="text-xs text-slate-500">Quét bằng app ngân hàng để kiểm tra tên chủ tài khoản hiển thị đúng. Không cần chuyển tiền.</div>
+          <div className="text-xs text-slate-500">{t('Quét bằng app ngân hàng để kiểm tra tên chủ tài khoản hiển thị đúng. Không cần chuyển tiền.')}</div>
         </div>
       )}
       {show && q.error && <div className="mt-2 text-sm text-red-600">{errMsg(q.error)}</div>}
@@ -170,43 +174,44 @@ function DiscountLimitsCard() {
   const save = async () => {
     try {
       await api.put('/settings/discount-limits', lim);
-      toast('Đã lưu hạn mức giảm giá');
+      toast(t('Đã lưu hạn mức giảm giá'));
       void qc.invalidateQueries({ queryKey: ['discount-limits'] });
     } catch (e) {
       toast(errMsg(e), 'error');
     }
   };
   return (
-    <Card title="Hạn mức giảm giá không cần PIN" actions={<Button size="sm" onClick={() => void save()}>Lưu hạn mức</Button>}>
+    <Card title={t('Hạn mức giảm giá không cần PIN')} actions={<Button size="sm" onClick={() => void save()}>{t('Lưu hạn mức')}</Button>}>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500">
           <tr>
-            <th>Vai trò</th>
-            <th>% mỗi dòng</th>
-            <th>% cả đơn</th>
-            <th>Tối đa / đơn (đ)</th>
+            <th>{t('Vai trò')}</th>
+            <th>{t('% mỗi dòng')}</th>
+            <th>{t('% cả đơn')}</th>
+            <th>{t('Tối đa / đơn (đ)')}</th>
           </tr>
         </thead>
         <tbody>
           {(['cashier', 'manager'] as const).map((role) => (
             <tr key={role} className="border-t border-slate-100">
-              <td className="py-2 font-medium">{role === 'cashier' ? 'Thu ngân' : 'Quản lý'}</td>
+              <td className="py-2 font-medium">{role === 'cashier' ? t('Thu ngân') : t('Quản lý')}</td>
               <td className="pr-2">
-                <Input placeholder="Không giới hạn" value={pct(lim[role].lineBp)} onChange={(e) => setPct(role, 'lineBp', e.target.value)} />
+                <Input placeholder={t('Không giới hạn')} value={pct(lim[role].lineBp)} onChange={(e) => setPct(role, 'lineBp', e.target.value)} />
               </td>
               <td className="pr-2">
-                <Input placeholder="Không giới hạn" value={pct(lim[role].orderBp)} onChange={(e) => setPct(role, 'orderBp', e.target.value)} />
+                <Input placeholder={t('Không giới hạn')} value={pct(lim[role].orderBp)} onChange={(e) => setPct(role, 'orderBp', e.target.value)} />
               </td>
               <td>
-                <MoneyInput placeholder="Không giới hạn" value={lim[role].maxOrderMinor} onChange={(v) => setLim({ ...lim, [role]: { ...lim[role], maxOrderMinor: v } })} />
+                <MoneyInput placeholder={t('Không giới hạn')} value={lim[role].maxOrderMinor} onChange={(v) => setLim({ ...lim, [role]: { ...lim[role], maxOrderMinor: v } })} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       <div className="mt-2 text-xs text-slate-500">
-        Để trống = không giới hạn; 0 = không được tự giảm. Vượt hạn mức cần người có quyền nhập PIN. Chủ cửa hàng không bị giới hạn. Ví dụ hiện tại: thu ngân giảm tối đa {pct(lim.cashier.lineBp) || '∞'}% mỗi dòng
-        {lim.cashier.maxOrderMinor !== null && `, ${money(lim.cashier.maxOrderMinor)} mỗi đơn`}.
+        {t('Để trống = không giới hạn; 0 = không được tự giảm. Vượt hạn mức cần người có quyền nhập PIN. Chủ cửa hàng không bị giới hạn.')}{' '}
+        {t('Ví dụ hiện tại: thu ngân giảm tối đa {pct}% mỗi dòng', { pct: pct(lim.cashier.lineBp) || '∞' })}
+        {lim.cashier.maxOrderMinor !== null && t(', {amount} mỗi đơn', { amount: money(lim.cashier.maxOrderMinor) })}.
       </div>
     </Card>
   );

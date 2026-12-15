@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Import danh mục (CSV/XLSX, 2 bước preview -> commit) và xuất báo cáo ra XLSX/CSV.
 import ExcelJS from 'exceljs';
-import { parseMoney, parseQty, type ProductInput } from '@pos/shared';
+import { parseMoney, parseQty, translate, type Lang, type ProductInput } from '@pos/shared';
 import type { Row } from '../db/database.ts';
 import type { Actor, AppContext } from '../core/context.ts';
 import { badRequest } from '../core/errors.ts';
@@ -101,7 +101,11 @@ export async function previewImport(ctx: AppContext, buf: Buffer, filename: stri
   const table = await readTable(buf, filename);
   if (table.length < 2) throw badRequest('File không có dữ liệu (dòng 1 là tiêu đề)');
   const header = table[0]!.map((h) => h.trim().toLowerCase());
-  const idx = (name: string) => header.indexOf(name.toLowerCase());
+  // Nhận cả tiêu đề tiếng Việt (gốc) lẫn tiếng Anh (file mẫu tải ở giao diện tiếng Anh).
+  const idx = (name: string) => {
+    const i = header.indexOf(name.toLowerCase());
+    return i >= 0 ? i : header.indexOf(translate('en', name).toLowerCase());
+  };
   if (idx('Tên hàng') < 0 || idx('Đơn vị') < 0 || idx('Giá bán lẻ') < 0) throw badRequest('Thiếu cột bắt buộc: Tên hàng, Đơn vị, Giá bán lẻ. Hãy dùng file mẫu.');
   const seenSku = new Set<string>();
   const seenBc = new Set<string>();
@@ -210,28 +214,30 @@ export async function commitImport(ctx: AppContext, actor: Actor, buf: Buffer, f
   return { created: ok.length, skipped: rows.length - ok.length, receiptId };
 }
 
-export async function importTemplate(): Promise<Buffer> {
+export async function importTemplate(lang: Lang = 'vi'): Promise<Buffer> {
+  const t = (x: string) => translate(lang, x);
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('San pham');
-  ws.addRow([...IMPORT_COLUMNS]);
-  ws.addRow(['', 'Nước ngọt Cola lon 330ml', 'Đồ uống', 'Lon', '8930000000011', 10000, 9000, 7500, 48, 'Thùng', 24, '8930000000028', 220000, 205000]);
-  ws.addRow(['', 'Dây điện đôi 2x1.5', 'Điện nước', 'Mét', '', 12000, 11000, 9000, '150,5', '', '', '', '', '']);
+  const ws = wb.addWorksheet(t('San pham'));
+  ws.addRow(IMPORT_COLUMNS.map(t));
+  ws.addRow(['', t('Nước ngọt Cola lon 330ml'), t('Đồ uống'), t('Lon'), '8930000000011', 10000, 9000, 7500, 48, t('Thùng'), 24, '8930000000028', 220000, 205000]);
+  ws.addRow(['', t('Dây điện đôi 2x1.5'), t('Điện nước'), t('Mét'), '', 12000, 11000, 9000, lang === 'en' ? '150.5' : '150,5', '', '', '', '', '']);
   ws.getRow(1).font = { bold: true };
   ws.columns.forEach((c) => (c.width = 18));
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-export async function sheetToXlsx(ctx: AppContext, sheets: Sheet[]): Promise<Buffer> {
+export async function sheetToXlsx(ctx: AppContext, sheets: Sheet[], lang: Lang = 'vi'): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'POS HoloAI';
   for (const s of sheets) {
-    const ws = wb.addWorksheet(s.title.slice(0, 31));
-    ws.addRow(s.columns.map((c) => c.header));
+    const headers = s.columns.map((c) => translate(lang, c.header));
+    const ws = wb.addWorksheet(translate(lang, s.title).slice(0, 31));
+    ws.addRow(headers);
     ws.getRow(1).font = { bold: true };
     for (const r of s.rows) ws.addRow(s.columns.map((c) => fmtCell(ctx, r[c.key], c.type)));
     s.columns.forEach((c, i) => {
       const col = ws.getColumn(i + 1);
-      col.width = c.type === 'money' ? 16 : c.type === 'datetime' ? 18 : Math.max(12, c.header.length + 2);
+      col.width = c.type === 'money' ? 16 : c.type === 'datetime' ? 18 : Math.max(12, headers[i]!.length + 2);
       if (c.type === 'money') col.numFmt = '#,##0';
       if (c.type === 'qty') col.numFmt = '#,##0.###';
     });
@@ -239,12 +245,12 @@ export async function sheetToXlsx(ctx: AppContext, sheets: Sheet[]): Promise<Buf
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-export function sheetToCsv(ctx: AppContext, s: Sheet): string {
+export function sheetToCsv(ctx: AppContext, s: Sheet, lang: Lang = 'vi'): string {
   const esc = (v: unknown) => {
     const t = v === null || v === undefined ? '' : String(v);
     return /[",\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const lines = [s.columns.map((c) => esc(c.header)).join(',')];
+  const lines = [s.columns.map((c) => esc(translate(lang, c.header))).join(',')];
   for (const r of s.rows) lines.push(s.columns.map((c) => esc(fmtCell(ctx, r[c.key], c.type))).join(','));
   return '﻿' + lines.join('\r\n');
 }

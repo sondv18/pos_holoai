@@ -6,6 +6,7 @@ import { normalizeSearch } from '@pos/shared';
 import { api, ApiError, errMsg } from '../lib/api.ts';
 import { dt, qty } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t, tMsg } from '../lib/i18n.ts';
 import { confirmDialog } from '../components/dialogs.tsx';
 import { Alert, Badge, Button, Checkbox, Field, Input, Modal, PageHeader, QtyInput, Select, Table, Textarea } from '../components/ui.tsx';
 
@@ -17,27 +18,27 @@ export default function Counts() {
   return (
     <div>
       <PageHeader
-        title="Kiểm kê"
+        title={t('Kiểm kê')}
         actions={
           can('inventory.count') && (
             <Button onClick={() => setCreating(true)}>
-              <Plus size={16} /> Tạo phiếu kiểm kê
+              <Plus size={16} /> {t('Tạo phiếu kiểm kê')}
             </Button>
           )
         }
       >
-        Đếm thực tế, hệ thống tự tính chênh lệch và điều chỉnh tồn khi chốt.
+        {t('Đếm thực tế, hệ thống tự tính chênh lệch và điều chỉnh tồn khi chốt.')}
       </PageHeader>
       <Table
         rows={list.data ?? []}
         rowKey={(r) => r.id}
         onRow={(r) => setOpen(r.id)}
         columns={[
-          { key: 'n', header: 'Số phiếu', render: (r) => <span className="font-mono">{r.countNo ?? '(đang đếm)'}</span> },
-          { key: 's', header: 'Bắt đầu', render: (r) => dt(r.startedAt) },
-          { key: 'c', header: 'Danh mục', render: (r) => r.categoryName ?? 'Tất cả' },
-          { key: 'p', header: 'Đã đếm', align: 'right', render: (r) => `${r.countedCount}/${r.itemCount}` },
-          { key: 'st', header: '', render: (r) => (r.status === 'confirmed' ? <Badge color="green">Đã chốt {dt(r.confirmedAt)}</Badge> : r.status === 'cancelled' ? <Badge color="red">Đã hủy</Badge> : <Badge color="amber">Đang đếm</Badge>) },
+          { key: 'n', header: t('Số phiếu'), render: (r) => <span className="font-mono">{r.countNo ?? `(${t('đang đếm')})`}</span> },
+          { key: 's', header: t('Bắt đầu'), render: (r) => dt(r.startedAt) },
+          { key: 'c', header: t('Danh mục'), render: (r) => r.categoryName ?? t('Tất cả') },
+          { key: 'p', header: t('Đã đếm'), align: 'right', render: (r) => `${r.countedCount}/${r.itemCount}` },
+          { key: 'st', header: '', render: (r) => (r.status === 'confirmed' ? <Badge color="green">{t('Đã chốt {at}', { at: dt(r.confirmedAt) })}</Badge> : r.status === 'cancelled' ? <Badge color="red">{t('Đã hủy')}</Badge> : <Badge color="amber">{t('Đang đếm')}</Badge>) },
         ]}
       />
       {creating && (
@@ -69,22 +70,22 @@ function CreateCount({ onClose, onCreated }: { onClose: () => void; onCreated: (
     }
   };
   return (
-    <Modal open size="sm" onClose={onClose} title="Tạo phiếu kiểm kê" footer={<Button onClick={() => void create()}>Bắt đầu đếm</Button>}>
+    <Modal open size="sm" onClose={onClose} title={t('Tạo phiếu kiểm kê')} footer={<Button onClick={() => void create()}>{t('Bắt đầu đếm')}</Button>}>
       <div className="space-y-3">
-        <Field label="Phạm vi">
+        <Field label={t('Phạm vi')}>
           <Select value={cat} onChange={(e) => setCat(e.target.value)}>
-            <option value="">Toàn bộ hàng có theo dõi tồn</option>
+            <option value="">{t('Toàn bộ hàng có theo dõi tồn')}</option>
             {cats.data?.map((c) => (
               <option key={c.id} value={c.id}>
-                Danh mục: {c.name}
+                {t('Danh mục: {name}', { name: c.name })}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Ghi chú">
+        <Field label={t('Ghi chú')}>
           <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <Alert kind="info">Nên kiểm kê ngoài giờ bán. Nếu có bán/nhập trong lúc đếm, hệ thống sẽ cảnh báo các mặt hàng bị ảnh hưởng.</Alert>
+        <Alert kind="info">{t('Nên kiểm kê ngoài giờ bán. Nếu có bán/nhập trong lúc đếm, hệ thống sẽ cảnh báo các mặt hàng bị ảnh hưởng.')}</Alert>
       </div>
     </Modal>
   );
@@ -128,7 +129,7 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
   // Quét mã vạch: +1 cho mặt hàng
   const onScan = (code: string) => {
     const it = c.data?.items.find((i: any) => (i.barcodes ?? '').split(',').includes(code) || i.sku === code);
-    if (!it) return toast(`Không có "${code}" trong phiếu kiểm kê`, 'error');
+    if (!it) return toast(t('Không có "{code}" trong phiếu kiểm kê', { code }), 'error');
     setQty(it.variantId, (counted[it.variantId] ?? 0) + 1000);
     setFilter('');
     toast(`${it.name}: ${qty((counted[it.variantId] ?? 0) + 1000)}`, 'info');
@@ -138,9 +139,9 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
     setBusy(true);
     try {
       await saveProgress();
-      if (!force && !(await confirmDialog('Chốt kiểm kê?', 'Tồn kho sẽ được điều chỉnh theo số đếm thực tế. Mặt hàng chưa nhập số đếm sẽ được giữ nguyên.', 'Chốt'))) return;
+      if (!force && !(await confirmDialog(t('Chốt kiểm kê?'), t('Tồn kho sẽ được điều chỉnh theo số đếm thực tế. Mặt hàng chưa nhập số đếm sẽ được giữ nguyên.'), t('Chốt')))) return;
       const r = await api.post<any>(`/inventory/counts/${id}/confirm${force ? '?force=1' : ''}`);
-      toast(`Đã chốt kiểm kê ${r.countNo}`);
+      toast(t('Đã chốt kiểm kê {no}', { no: r.countNo }));
       void qc.invalidateQueries({ queryKey: ['counts'] });
       void qc.invalidateQueries({ queryKey: ['count', id] });
       void qc.invalidateQueries({ queryKey: ['balances'] });
@@ -148,7 +149,7 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
       if (e instanceof ApiError && e.code === 'MOVED_DURING_COUNT') {
         setBusy(false);
         const names = (e.details?.products ?? []).join(', ');
-        if (await confirmDialog('Có phát sinh trong lúc đếm', `${e.message} (${names}). Vẫn chốt theo số đếm hiện tại?`, 'Vẫn chốt', true)) return confirm(true);
+        if (await confirmDialog(t('Có phát sinh trong lúc đếm'), `${tMsg(e.message)} (${names}). ${t('Vẫn chốt theo số đếm hiện tại?')}`, t('Vẫn chốt'), true)) return confirm(true);
         return;
       }
       toast(errMsg(e), 'error');
@@ -165,33 +166,33 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
         void saveProgress().catch(() => undefined);
         onClose();
       }}
-      title={c.data?.countNo ? `Kiểm kê ${c.data.countNo}` : 'Phiếu kiểm kê'}
+      title={c.data?.countNo ? t('Kiểm kê {no}', { no: c.data.countNo }) : t('Phiếu kiểm kê')}
       footer={
         open && (
           <>
             <Button
               variant="ghost"
               onClick={async () => {
-                if (!(await confirmDialog('Hủy phiếu kiểm kê?', 'Số đã đếm sẽ bị bỏ.', 'Hủy phiếu', true))) return;
+                if (!(await confirmDialog(t('Hủy phiếu kiểm kê?'), t('Số đã đếm sẽ bị bỏ.'), t('Hủy phiếu'), true))) return;
                 await api.post(`/inventory/counts/${id}/cancel`);
                 void qc.invalidateQueries({ queryKey: ['counts'] });
                 onClose();
               }}
             >
-              Hủy phiếu
+              {t('Hủy phiếu')}
             </Button>
             <Button
               variant="outline"
               onClick={() =>
                 void saveProgress()
-                  .then(() => toast('Đã lưu tiến độ'))
+                  .then(() => toast(t('Đã lưu tiến độ')))
                   .catch((e) => toast(errMsg(e), 'error'))
               }
             >
-              Lưu tiến độ
+              {t('Lưu tiến độ')}
             </Button>
             <Button loading={busy} onClick={() => void confirm()}>
-              Chốt kiểm kê
+              {t('Chốt kiểm kê')}
             </Button>
           </>
         )
@@ -203,23 +204,23 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
             <Input
               ref={scanRef}
               className="w-80"
-              placeholder={open ? 'Quét mã để +1, hoặc gõ để lọc…' : 'Lọc…'}
+              placeholder={open ? t('Quét mã để +1, hoặc gõ để lọc…') : t('Lọc…')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && open && filter.trim()) onScan(filter.trim());
               }}
             />
-            <Checkbox checked={onlyUncounted} onChange={setOnlyUncounted} label="Chỉ hàng chưa đếm" />
+            <Checkbox checked={onlyUncounted} onChange={setOnlyUncounted} label={t('Chỉ hàng chưa đếm')} />
           </div>
           <div className="max-h-[55vh] overflow-y-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-white text-left text-xs text-slate-500">
                 <tr>
-                  <th className="py-1">Sản phẩm</th>
-                  <th className="text-right">Tồn hệ thống</th>
-                  <th className="w-36 text-right">Thực tế</th>
-                  <th className="w-28 text-right">Chênh lệch</th>
+                  <th className="py-1">{t('Sản phẩm')}</th>
+                  <th className="text-right">{t('Tồn hệ thống')}</th>
+                  <th className="w-36 text-right">{t('Thực tế')}</th>
+                  <th className="w-28 text-right">{t('Chênh lệch')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,7 +233,7 @@ function CountEditor({ id, onClose }: { id: string; onClose: () => void }) {
                         {i.name} <span className="text-xs text-slate-400">{i.sku}</span>
                         {i.movedSinceStart && open && (
                           <span className="ml-2">
-                            <Badge color="amber">Có phát sinh khi đếm</Badge>
+                            <Badge color="amber">{t('Có phát sinh khi đếm')}</Badge>
                           </span>
                         )}
                       </td>

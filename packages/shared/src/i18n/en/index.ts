@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Bản dịch tiếng Anh, chia theo khu vực. Khóa = câu tiếng Việt gốc (giữ nguyên dấu, chữ hoa, dấu câu).
+import common from './common.ts';
+import pos from './pos.ts';
+import catalog from './catalog.ts';
+import partners from './partners.ts';
+import admin from './admin.ts';
+import server from './server.ts';
+
+export const EN: Record<string, string> = { ...server, ...admin, ...partners, ...catalog, ...pos, ...common };

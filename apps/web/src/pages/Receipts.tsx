@@ -7,6 +7,7 @@ import { lineGross } from '@pos/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { dt, money, qty } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t } from '../lib/i18n.ts';
 import { confirmDialog } from '../components/dialogs.tsx';
 import { ProductSearch } from '../components/ProductSearch.tsx';
 import { Alert, Badge, Button, Field, Modal, MoneyInput, PageHeader, QtyInput, Select, Table, Textarea } from '../components/ui.tsx';
@@ -21,21 +22,21 @@ export default function Receipts() {
   return (
     <div>
       <PageHeader
-        title="Nhập hàng"
+        title={t('Nhập hàng')}
         actions={
           can('inventory.receive') && (
             <Button onClick={() => setOpen('new')}>
-              <Plus size={16} /> Tạo phiếu nhập
+              <Plus size={16} /> {t('Tạo phiếu nhập')}
             </Button>
           )
         }
       />
       <div className="mb-3">
         <Select className="w-48" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">Tất cả trạng thái</option>
-          <option value="draft">Nháp</option>
-          <option value="confirmed">Đã nhập kho</option>
-          <option value="cancelled">Đã hủy</option>
+          <option value="">{t('Tất cả trạng thái')}</option>
+          <option value="draft">{t('Nháp')}</option>
+          <option value="confirmed">{t('Đã nhập kho')}</option>
+          <option value="cancelled">{t('Đã hủy')}</option>
         </Select>
       </div>
       <Table
@@ -43,12 +44,12 @@ export default function Receipts() {
         rowKey={(r) => r.id}
         onRow={(r) => setOpen(r.id)}
         columns={[
-          { key: 'n', header: 'Số phiếu', render: (r) => <span className="font-mono">{r.receiptNo ?? '(nháp)'}</span> },
-          { key: 'd', header: 'Ngày nhập', render: (r) => dt(r.receivedAt) },
-          { key: 's', header: 'Nhà cung cấp', render: (r) => r.supplierName ?? '' },
-          { key: 'i', header: 'Số dòng', align: 'right', render: (r) => r.itemCount },
-          { key: 't', header: 'Tổng tiền', align: 'right', render: (r) => <b>{money(r.totalMinor)}</b> },
-          { key: 'st', header: '', render: (r) => <Badge color={STATUS[r.status]?.[1]}>{STATUS[r.status]?.[0] ?? r.status}</Badge> },
+          { key: 'n', header: t('Số phiếu'), render: (r) => <span className="font-mono">{r.receiptNo ?? `(${t('nháp')})`}</span> },
+          { key: 'd', header: t('Ngày nhập'), render: (r) => dt(r.receivedAt) },
+          { key: 's', header: t('Nhà cung cấp'), render: (r) => r.supplierName ?? '' },
+          { key: 'i', header: t('Số dòng'), align: 'right', render: (r) => r.itemCount },
+          { key: 't', header: t('Tổng tiền'), align: 'right', render: (r) => <b>{money(r.totalMinor)}</b> },
+          { key: 'st', header: '', render: (r) => <Badge color={STATUS[r.status]?.[1]}>{STATUS[r.status] ? t(STATUS[r.status]![0]) : r.status}</Badge> },
         ]}
       />
       {open && <ReceiptEditor id={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
@@ -97,11 +98,11 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
   const save = async (): Promise<string | null> => {
     setErr(null);
     if (!items?.length) {
-      setErr('Phiếu chưa có hàng');
+      setErr(t('Phiếu chưa có hàng'));
       return null;
     }
     if (items.some((i) => !i.qtyMilli || i.unitCostMinor === null)) {
-      setErr('Nhập đủ số lượng và giá nhập cho mọi dòng');
+      setErr(t('Nhập đủ số lượng và giá nhập cho mọi dòng'));
       return null;
     }
     const body = { supplierId: supplierId || null, note: note || null, items: items.map((i) => ({ productUnitId: i.productUnitId, qtyMilli: i.qtyMilli!, unitCostMinor: i.unitCostMinor! })) };
@@ -125,7 +126,7 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
       open
       size="xl"
       onClose={onClose}
-      title={detail.data?.receiptNo ? `Phiếu nhập ${detail.data.receiptNo}` : 'Phiếu nhập hàng'}
+      title={detail.data?.receiptNo ? t('Phiếu nhập {no}', { no: detail.data.receiptNo }) : t('Phiếu nhập hàng')}
       footer={
         <>
           {status === 'draft' && rid && can('inventory.receive') && (
@@ -133,19 +134,19 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
               variant="ghost"
               onClick={() =>
                 void act(async () => {
-                  if (!(await confirmDialog('Hủy phiếu nháp?', 'Phiếu sẽ chuyển sang trạng thái đã hủy.', 'Hủy phiếu', true))) return;
+                  if (!(await confirmDialog(t('Hủy phiếu nháp?'), t('Phiếu sẽ chuyển sang trạng thái đã hủy.'), t('Hủy phiếu'), true))) return;
                   await api.post(`/inventory/receipts/${rid}/cancel`);
                   refresh();
                   onClose();
                 })
               }
             >
-              Hủy phiếu
+              {t('Hủy phiếu')}
             </Button>
           )}
           {status === 'confirmed' && can('labels.print') && (
             <Button variant="outline" onClick={() => nav(`/labels?receipt=${rid}`)}>
-              <Tag size={16} /> In tem cho phiếu này
+              <Tag size={16} /> {t('In tem cho phiếu này')}
             </Button>
           )}
           {editable && (
@@ -156,29 +157,29 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
                 onClick={() =>
                   void act(async () => {
                     if (await save()) {
-                      toast('Đã lưu nháp');
+                      toast(t('Đã lưu nháp'));
                       refresh();
                     }
                   })
                 }
               >
-                Lưu nháp
+                {t('Lưu nháp')}
               </Button>
               <Button
                 loading={busy}
                 onClick={() =>
                   void act(async () => {
-                    if (!(await confirmDialog('Xác nhận nhập kho?', `Tổng ${money(total)}. Sau khi xác nhận, tồn kho và giá vốn sẽ được cập nhật và phiếu không sửa được nữa.`, 'Nhập kho'))) return;
+                    if (!(await confirmDialog(t('Xác nhận nhập kho?'), t('Tổng {total}. Sau khi xác nhận, tồn kho và giá vốn sẽ được cập nhật và phiếu không sửa được nữa.', { total: money(total) }), t('Nhập kho')))) return;
                     const saved = await save();
                     if (!saved) return;
                     const r = await api.post<any>(`/inventory/receipts/${saved}/confirm`);
-                    toast(`Đã nhập kho ${r.receiptNo}`);
+                    toast(t('Đã nhập kho {no}', { no: r.receiptNo }));
                     refresh();
                     onClose();
                   })
                 }
               >
-                Xác nhận nhập kho
+                {t('Xác nhận nhập kho')}
               </Button>
             </>
           )}
@@ -187,9 +188,9 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
     >
       <div className="space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Nhà cung cấp">
+          <Field label={t('Nhà cung cấp')}>
             <Select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={!editable}>
-              <option value="">— Không chọn —</option>
+              <option value="">{t('— Không chọn —')}</option>
               {suppliers.data?.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -197,7 +198,7 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
               ))}
             </Select>
           </Field>
-          <Field label="Ghi chú">
+          <Field label={t('Ghi chú')}>
             <Textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} disabled={!editable} />
           </Field>
         </div>
@@ -214,11 +215,11 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-slate-500">
             <tr>
-              <th className="py-1">Sản phẩm</th>
-              <th>ĐV</th>
-              <th className="w-32 text-right">Số lượng</th>
-              <th className="w-40 text-right">Giá nhập / ĐV</th>
-              <th className="w-36 text-right">Thành tiền</th>
+              <th className="py-1">{t('Sản phẩm')}</th>
+              <th>{t('ĐV')}</th>
+              <th className="w-32 text-right">{t('Số lượng')}</th>
+              <th className="w-40 text-right">{t('Giá nhập / ĐV')}</th>
+              <th className="w-36 text-right">{t('Thành tiền')}</th>
               <th className="w-8" />
             </tr>
           </thead>
@@ -257,14 +258,14 @@ function ReceiptEditor({ id, onClose }: { id: string | null; onClose: () => void
           <tfoot>
             <tr className="border-t border-slate-300 font-bold">
               <td colSpan={4} className="py-2 text-right">
-                Tổng tiền hàng
+                {t('Tổng tiền hàng')}
               </td>
               <td className="text-right tabular">{money(total)}</td>
               <td />
             </tr>
           </tfoot>
         </table>
-        {detail.data?.confirmedAt && <div className="text-xs text-slate-500">Nhập kho lúc {dt(detail.data.confirmedAt)} bởi {detail.data.createdBy}</div>}
+        {detail.data?.confirmedAt && <div className="text-xs text-slate-500">{t('Nhập kho lúc {at} bởi {by}', { at: dt(detail.data.confirmedAt), by: detail.data.createdBy })}</div>}
         {err && <Alert kind="error">{err}</Alert>}
       </div>
     </Modal>

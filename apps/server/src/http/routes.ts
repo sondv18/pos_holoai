@@ -34,12 +34,15 @@ import {
   zonedDateToEpoch,
   type Permission,
   buildVietQr,
+  translate,
+  translateMessage,
+  type Lang,
 } from '@pos/shared';
 import type { Actor, AppContext } from '../core/context.ts';
 import { requirePerm } from '../core/context.ts';
 import { AppError, badRequest, forbidden } from '../core/errors.ts';
 import { safeEqual } from '../core/security.ts';
-import { SESSION_COOKIE } from './app.ts';
+import { SESSION_COOKIE, reqLang } from './app.ts';
 import * as auth from '../application/auth.ts';
 import * as catalog from '../application/catalog.ts';
 import * as partners from '../application/partners.ts';
@@ -82,6 +85,8 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   const num = (v: string | undefined, d: number) => (v && /^\d+$/.test(v) ? Number(v) : d);
   const send = async (reply: any, buf: Buffer | string, filename: string, type: string) =>
     reply.header('Content-Type', type).header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`).send(buf);
+  /** Tên file tải về theo ngôn ngữ (khóa từ điển là tên gốc tiếng Việt không dấu). */
+  const fname = (lang: Lang, viName: string) => translate(lang, viName);
 
   const base = '/api/v1';
 
@@ -235,11 +240,15 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   });
   app.get(`${base}/products-import/template`, async (req, reply) => {
     need(req, 'products.write');
-    return send(reply, await io.importTemplate(), 'mau-nhap-san-pham.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const lang = reqLang(req);
+    return send(reply, await io.importTemplate(lang), fname(lang, 'mau-nhap-san-pham') + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
   app.post(`${base}/products-import/preview`, async (req) => {
     need(req, 'products.write');
-    return io.previewImport(ctx, req.body as Buffer, String(q(req).filename ?? 'file.xlsx'));
+    const r = await io.previewImport(ctx, req.body as Buffer, String(q(req).filename ?? 'file.xlsx'));
+    const lang = reqLang(req);
+    if (lang !== 'vi') for (const row of r.rows) row.errors = row.errors.map((e) => translateMessage(lang, e));
+    return r;
   });
   app.post(`${base}/products-import/commit`, async (req) => {
     need(req, 'products.write');
@@ -250,9 +259,9 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   // ---------- Tem mã vạch
   app.post(`${base}/labels/jobs`, async (req) => {
     need(req, 'labels.print');
-    return createLabelJob(ctx, A(req), LabelJobInput.parse(req.body));
+    return createLabelJob(ctx, A(req), LabelJobInput.parse(req.body), reqLang(req));
   });
-  app.get('/label-print/:token', async (req, reply) => reply.type('text/html; charset=utf-8').send(renderLabelJob(p(req).token!)));
+  app.get('/label-print/:token', async (req, reply) => reply.type('text/html; charset=utf-8').send(renderLabelJob(p(req).token!, typeof q(req).lang === 'string' ? reqLang(req) : undefined)));
   app.get('/label-print.js', async (_req, reply) => reply.type('application/javascript; charset=utf-8').send(LABEL_PRINT_JS));
 
   // ---------- Customers / suppliers / debts
@@ -396,14 +405,14 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
         ],
         rows: data.items as any,
       };
-      return exportSheet(reply, sheet, x.format, 'ton-kho');
+      return exportSheet(reply, sheet, x.format, fname(reqLang(req), 'ton-kho'), reqLang(req));
     }
     return data;
   });
   app.get(`${base}/inventory/stock-card/:variantId`, async (req) => {
     need(req, 'inventory.read');
     const r = range(req);
-    return inventory.stockCard(ctx, p(req).variantId!, r.from, r.to);
+    return inventory.stockCard(ctx, p(req).variantId!, r.from, r.to, reqLang(req));
   });
 
   // ---------- Shifts
@@ -491,7 +500,7 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   });
 
   // ---------- Reports
-  const reportSheet = (kind: string, r: { from: number; to: number }, groupBy: reports.GroupBy): reports.Sheet => {
+  const reportSheet = (kind: string, r: { from: number; to: number }, groupBy: reports.GroupBy, lang: Lang): reports.Sheet => {
     if (kind === 'revenue') {
       return {
         title: 'Doanh thu',
@@ -505,7 +514,7 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
           { key: 'cogsMinor', header: 'Giá vốn', type: 'money' },
           { key: 'profitMinor', header: 'Lãi gộp', type: 'money' },
         ],
-        rows: reports.revenueBy(ctx, r, groupBy) as any,
+        rows: reports.revenueBy(ctx, r, groupBy, lang) as any,
       };
     }
     if (kind === 'debts') {
@@ -541,9 +550,9 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     }
     throw badRequest('Loại báo cáo không hợp lệ');
   };
-  const exportSheet = async (reply: any, sheet: reports.Sheet, format: string, name: string) => {
-    if (format === 'csv') return send(reply, io.sheetToCsv(ctx, sheet), `${name}.csv`, 'text/csv; charset=utf-8');
-    return send(reply, await io.sheetToXlsx(ctx, [sheet]), `${name}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const exportSheet = async (reply: any, sheet: reports.Sheet, format: string, name: string, lang: Lang) => {
+    if (format === 'csv') return send(reply, io.sheetToCsv(ctx, sheet, lang), `${name}.csv`, 'text/csv; charset=utf-8');
+    return send(reply, await io.sheetToXlsx(ctx, [sheet], lang), `${name}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
   app.get(`${base}/reports/dashboard`, async (req) => {
     const from = startOfBusinessDay(ctx.now(), ctx.tz());
@@ -563,8 +572,9 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     const groupBy = (q(req).groupBy ?? 'day') as reports.GroupBy;
     if (!['day', 'cashier', 'product', 'category', 'payment', 'customer'].includes(groupBy)) throw badRequest('groupBy không hợp lệ');
     const r = range(req);
-    if (q(req).format) return exportSheet(reply, reportSheet(kind, r, groupBy), q(req).format!, `bao-cao-${kind}-${groupBy}`);
-    if (kind === 'revenue') return reports.revenueBy(ctx, r, groupBy);
+    const lang = reqLang(req);
+    if (q(req).format) return exportSheet(reply, reportSheet(kind, r, groupBy, lang), q(req).format!, `${fname(lang, 'bao-cao')}-${kind}-${groupBy}`, lang);
+    if (kind === 'revenue') return reports.revenueBy(ctx, r, groupBy, lang);
     if (kind === 'debts') return reports.debtReport(ctx);
     if (kind === 'voids') return reports.voidReport(ctx, r);
     throw badRequest('Loại báo cáo không hợp lệ');
@@ -599,7 +609,7 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   app.post(`${base}/admin/restore/validate`, async (req) => {
     need(req, 'backup.restore');
     const v = backup.validateBackup(ctx, restoreBody(req), (req.headers['x-backup-password'] as string) || undefined);
-    return { manifest: v.manifest, warnings: v.warnings };
+    return { manifest: v.manifest, warnings: v.warnings.map((w) => translateMessage(reqLang(req), w)) };
   });
   app.post(`${base}/admin/restore`, async (req) => {
     need(req, 'backup.restore');
@@ -620,10 +630,13 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     platform: process.platform,
     mode: ctx.isServer ? 'server' : 'desktop',
   }));
-  app.get(`${base}/system/update-check`, async () => checkForUpdate(ctx));
+  app.get(`${base}/system/update-check`, async (req) => {
+    const r: Awaited<ReturnType<typeof checkForUpdate>> = await checkForUpdate(ctx);
+    return 'error' in r && typeof r.error === 'string' ? { ...r, error: translateMessage(reqLang(req), r.error) } : r;
+  });
   app.get(`${base}/system/diagnostics`, async (req, reply) => {
     need(req, 'settings.manage');
-    return send(reply, JSON.stringify(diagnostics(ctx), null, 2), 'chan-doan-pos-holoai.json', 'application/json');
+    return send(reply, JSON.stringify(diagnostics(ctx), null, 2), fname(reqLang(req), 'chan-doan-pos-holoai') + '.json', 'application/json');
   });
   app.post(`${base}/system/open-external`, async (req) => {
     // Mở trình duyệt TRÊN MÁY CHẠY SERVER: chỉ có nghĩa khi chạy trên một máy.

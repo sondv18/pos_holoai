@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { lineGross, toBaseQty, valueOf, normalizeSearch, type ReceiptInput, type AdjustmentInput } from '@pos/shared';
+import { lineGross, toBaseQty, valueOf, normalizeSearch, translate, type Lang, type ReceiptInput, type AdjustmentInput } from '@pos/shared';
 import type { z } from 'zod';
 import type { Row } from '../db/database.ts';
 import type { Actor, AppContext } from '../core/context.ts';
@@ -431,7 +431,7 @@ const MOVE_LABEL: Record<string, string> = {
   adjust: 'Điều chỉnh',
 };
 
-export function stockCard(ctx: AppContext, variantId: string, from: number, to: number) {
+export function stockCard(ctx: AppContext, variantId: string, from: number, to: number, lang: Lang = 'vi') {
   const wh = defaultWarehouseId(ctx);
   const v = ctx.db.get<Row>(
     'SELECT v.id, p.name, p.sku, un.name AS unit_name FROM product_variants v JOIN products p ON p.id = v.product_id JOIN units un ON un.id = v.base_unit_id WHERE v.id = ? AND p.store_id = ?',
@@ -466,7 +466,7 @@ export function stockCard(ctx: AppContext, variantId: string, from: number, to: 
       id: r.id,
       at: r.created_at,
       type: r.movement_type,
-      typeLabel: MOVE_LABEL[r.movement_type] ?? r.movement_type,
+      typeLabel: MOVE_LABEL[r.movement_type] ? translate(lang, MOVE_LABEL[r.movement_type]!) : r.movement_type,
       sourceType: r.source_type,
       sourceId: r.source_id,
       docNo: r.doc_no,

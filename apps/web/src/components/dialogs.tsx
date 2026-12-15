@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ShieldCheck } from 'lucide-react';
 import { api, errMsg, setApprovalHandler } from '../lib/api.ts';
-import { PERMISSION_LABEL } from '../lib/format.ts';
+import { permissionLabel } from '../lib/format.ts';
+import { t, tMsg } from '../lib/i18n.ts';
 import { Alert, Button, Field, Input, Modal, Select } from './ui.tsx';
 
 interface ApprovalReq {
@@ -26,8 +27,8 @@ export function requestApproval(permission: string, message: string): Promise<st
 }
 setApprovalHandler(requestApproval);
 
-export function confirmDialog(title: string, body: ReactNode, okText = 'Đồng ý', danger = false): Promise<boolean> {
-  return new Promise((resolve) => useDlg.setState({ confirm: { title, body, okText, danger, resolve } }));
+export function confirmDialog(title: string, body: ReactNode, okText?: string, danger = false): Promise<boolean> {
+  return new Promise((resolve) => useDlg.setState({ confirm: { title, body, okText: okText ?? t('Đồng ý'), danger, resolve } }));
 }
 
 function ApprovalDialog() {
@@ -79,30 +80,30 @@ function ApprovalDialog() {
       onClose={() => close(null)}
       title={
         <span className="flex items-center gap-2">
-          <ShieldCheck className="text-amber-600" size={20} /> Cần quản lý duyệt
+          <ShieldCheck className="text-amber-600" size={20} /> {t('Cần quản lý duyệt')}
         </span>
       }
       footer={
         <>
           <Button variant="ghost" onClick={() => close(null)}>
-            Hủy
+            {t('Hủy')}
           </Button>
           <Button onClick={submit} loading={busy} disabled={!username || pin.length < 4}>
-            Duyệt
+            {t('Duyệt')}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <Alert kind="warn">
-          <b>{PERMISSION_LABEL[req.permission] ?? req.permission}</b>
-          <div>{req.message}</div>
+          <b>{permissionLabel(req.permission)}</b>
+          <div>{tMsg(req.message)}</div>
         </Alert>
         {approvers.length === 0 ? (
-          <Alert kind="error">Chưa có quản lý nào được đặt mã PIN cho quyền này. Chủ cửa hàng cần đặt PIN trong mục Người dùng.</Alert>
+          <Alert kind="error">{t('Chưa có quản lý nào được đặt mã PIN cho quyền này. Chủ cửa hàng cần đặt PIN trong mục Người dùng.')}</Alert>
         ) : (
           <>
-            <Field label="Người duyệt">
+            <Field label={t('Người duyệt')}>
               <Select value={username} onChange={(e) => setUsername(e.target.value)}>
                 {approvers.map((a) => (
                   <option key={a.username} value={a.username}>
@@ -111,7 +112,7 @@ function ApprovalDialog() {
                 ))}
               </Select>
             </Field>
-            <Field label="Mã PIN" error={err}>
+            <Field label={t('Mã PIN')} error={err}>
               <Input
                 ref={pinRef}
                 type="password"
@@ -147,7 +148,7 @@ function ConfirmDialogView() {
       footer={
         <>
           <Button variant="ghost" onClick={() => close(false)}>
-            Không
+            {t('Không')}
           </Button>
           <Button variant={req.danger ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus>
             {req.okText}

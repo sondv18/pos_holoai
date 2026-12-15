@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
 import { autoPrint } from '../lib/print.ts';
+import { t } from '../lib/i18n.ts';
 
 export function useStoreSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: () => api.get<any>('/settings') });
@@ -37,7 +38,7 @@ export function PrintShell({ ready, children }: { ready: boolean; children: (s: 
       <div className="c">
         <div className="big">{s.data.name}</div>
         {s.data.address && <div>{s.data.address}</div>}
-        {s.data.phone && <div>ĐT: {s.data.phone}</div>}
+        {s.data.phone && <div>{t('ĐT: {phone}', { phone: s.data.phone })}</div>}
       </div>
       <hr />
       {children(s.data)}

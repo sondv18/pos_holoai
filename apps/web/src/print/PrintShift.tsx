@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
 import { dt, money } from '../lib/format.ts';
+import { t } from '../lib/i18n.ts';
 import { Line, PrintShell } from './PrintShell.tsx';
 
 export default function PrintShift() {
@@ -14,39 +15,39 @@ export default function PrintShift() {
       {() =>
         s && (
           <>
-            <div className="c big">PHIẾU KẾT CA</div>
-            <div>Thu ngân: {s.cashierName}</div>
-            <div>Mở ca: {dt(s.openedAt)}</div>
-            <div>Kết ca: {s.closedAt ? dt(s.closedAt) : '(đang mở)'}</div>
+            <div className="c big">{t('PHIẾU KẾT CA')}</div>
+            <div>{t('Thu ngân: {name}', { name: s.cashierName })}</div>
+            <div>{t('Mở ca: {time}', { time: dt(s.openedAt) })}</div>
+            <div>{t('Kết ca: {time}', { time: s.closedAt ? dt(s.closedAt) : t('(đang mở)') })}</div>
             <hr />
-            <Line l="Tiền đầu ca" r={money(s.openingCashMinor)} />
-            <Line l="+ Bán tiền mặt" r={money(s.cashSalesMinor)} />
-            <Line l="- Hoàn TM do hủy" r={money(s.cashVoidRefundMinor)} />
-            <Line l="+ Thu nợ tiền mặt" r={money(s.debtCollectedCashMinor)} />
-            <Line l="TM dự kiến" r={money(s.expectedCashMinor)} b />
+            <Line l={t('Tiền đầu ca')} r={money(s.openingCashMinor)} />
+            <Line l={'+ ' + t('Bán tiền mặt')} r={money(s.cashSalesMinor)} />
+            <Line l={'- ' + t('Hoàn TM do hủy')} r={money(s.cashVoidRefundMinor)} />
+            <Line l={'+ ' + t('Thu nợ tiền mặt')} r={money(s.debtCollectedCashMinor)} />
+            <Line l={t('TM dự kiến')} r={money(s.expectedCashMinor)} b />
             {s.countedCashMinor !== null && (
               <>
-                <Line l="TM thực tế" r={money(s.countedCashMinor)} b />
-                <Line l="Chênh lệch" r={money(s.diffMinor)} b />
+                <Line l={t('TM thực tế')} r={money(s.countedCashMinor)} b />
+                <Line l={t('Chênh lệch')} r={money(s.diffMinor)} b />
               </>
             )}
             <hr />
-            <Line l={`Doanh thu (${s.completedCount} đơn)`} r={money(s.revenueMinor)} b />
-            <Line l="Chuyển khoản" r={money(s.transferSalesMinor)} />
-            <Line l="Thẻ" r={money(s.cardSalesMinor)} />
-            <Line l="Bán ghi nợ" r={money(s.debtSoldMinor)} />
-            <Line l="Thu nợ chuyển khoản" r={money(s.debtCollectedTransferMinor)} />
-            <Line l={`Đơn hủy (${s.voidedCount})`} r={money(s.voidedTotalMinor)} />
+            <Line l={t('Doanh thu ({n} đơn)', { n: s.completedCount })} r={money(s.revenueMinor)} b />
+            <Line l={t('Chuyển khoản')} r={money(s.transferSalesMinor)} />
+            <Line l={t('Thẻ')} r={money(s.cardSalesMinor)} />
+            <Line l={t('Bán ghi nợ')} r={money(s.debtSoldMinor)} />
+            <Line l={t('Thu nợ chuyển khoản')} r={money(s.debtCollectedTransferMinor)} />
+            <Line l={t('Đơn hủy ({n})', { n: s.voidedCount })} r={money(s.voidedTotalMinor)} />
             {s.note && (
               <>
                 <hr />
-                <div>Ghi chú: {s.note}</div>
+                <div>{t('Ghi chú: {note}', { note: s.note })}</div>
               </>
             )}
             <hr />
             <div className="row" style={{ marginTop: 16 }}>
-              <span>Thu ngân ký</span>
-              <span>Quản lý ký</span>
+              <span>{t('Thu ngân ký')}</span>
+              <span>{t('Quản lý ký')}</span>
             </div>
             <div style={{ height: 40 }} />
           </>

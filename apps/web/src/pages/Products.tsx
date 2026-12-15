@@ -6,6 +6,7 @@ import type { ProductDto } from '@pos/shared';
 import { api, download, errMsg } from '../lib/api.ts';
 import { money, qty } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t } from '../lib/i18n.ts';
 import { Alert, Badge, Button, Checkbox, Field, Input, Modal, MoneyInput, PageHeader, Pager, Select, Table, Tabs } from '../components/ui.tsx';
 
 interface Unit {
@@ -26,14 +27,14 @@ export default function Products() {
   const [tab, setTab] = useState<'products' | 'categories' | 'units'>('products');
   return (
     <div>
-      <PageHeader title="Sản phẩm" />
+      <PageHeader title={t('Sản phẩm')} />
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'products', label: 'Danh sách sản phẩm' },
-          { value: 'categories', label: 'Danh mục' },
-          { value: 'units', label: 'Đơn vị tính' },
+          { value: 'products', label: t('Danh sách sản phẩm') },
+          { value: 'categories', label: t('Danh mục') },
+          { value: 'units', label: t('Đơn vị tính') },
         ]}
       />
       {tab === 'products' && <ProductList canWrite={can('products.write')} />}
@@ -60,7 +61,7 @@ function ProductList({ canWrite }: { canWrite: boolean }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Input
           className="w-72"
-          placeholder="Tìm tên (không dấu), mã, mã vạch…"
+          placeholder={t('Tìm tên (không dấu), mã, mã vạch…')}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -68,7 +69,7 @@ function ProductList({ canWrite }: { canWrite: boolean }) {
           }}
         />
         <Select className="w-48" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Tất cả danh mục</option>
+          <option value="">{t('Tất cả danh mục')}</option>
           {cats.data?.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -76,18 +77,18 @@ function ProductList({ canWrite }: { canWrite: boolean }) {
           ))}
         </Select>
         <Select className="w-40" value={active} onChange={(e) => setActive(e.target.value)}>
-          <option value="active">Đang bán</option>
-          <option value="inactive">Ngừng bán</option>
-          <option value="all">Tất cả</option>
+          <option value="active">{t('Đang bán')}</option>
+          <option value="inactive">{t('Ngừng bán')}</option>
+          <option value="all">{t('Tất cả')}</option>
         </Select>
         <div className="ml-auto flex gap-2">
           {canWrite && (
             <>
               <Button variant="outline" onClick={() => setImporting(true)}>
-                <Upload size={16} /> Nhập từ Excel
+                <Upload size={16} /> {t('Nhập từ Excel')}
               </Button>
               <Button onClick={() => setEdit('new')}>
-                <Plus size={16} /> Thêm sản phẩm
+                <Plus size={16} /> {t('Thêm sản phẩm')}
               </Button>
             </>
           )}
@@ -98,23 +99,24 @@ function ProductList({ canWrite }: { canWrite: boolean }) {
         rowKey={(r) => r.id}
         onRow={canWrite ? (r) => setEdit(r) : undefined}
         columns={[
-          { key: 'sku', header: 'Mã', render: (r) => <span className="font-mono text-xs">{r.sku}</span> },
+          { key: 'sku', header: t('Mã'), render: (r) => <span className="font-mono text-xs">{r.sku}</span> },
           {
             key: 'name',
-            header: 'Tên sản phẩm',
+            primary: true,
+            header: t('Tên sản phẩm'),
             render: (r) => (
               <div>
                 <div className="font-medium">
-                  {r.name} {!r.active && <Badge color="red">Ngừng bán</Badge>}
+                  {r.name} {!r.active && <Badge color="red">{t('Ngừng bán')}</Badge>}
                 </div>
                 <div className="text-xs text-slate-500">{r.units.flatMap((u) => u.barcodes).join(', ')}</div>
               </div>
             ),
           },
-          { key: 'cat', header: 'Danh mục', render: (r) => r.categoryName ?? '' },
+          { key: 'cat', header: t('Danh mục'), render: (r) => r.categoryName ?? '' },
           {
             key: 'units',
-            header: 'Đơn vị · giá lẻ / sỉ',
+            header: t('Đơn vị · giá lẻ / sỉ'),
             render: (r) => (
               <div className="space-y-0.5 text-xs">
                 {r.units.map((u) => (
@@ -127,12 +129,12 @@ function ProductList({ canWrite }: { canWrite: boolean }) {
               </div>
             ),
           },
-          { key: 'cost', header: 'Giá vốn BQ', align: 'right', render: (r) => money(r.avgCostMinor) },
+          { key: 'cost', header: t('Giá vốn BQ'), align: 'right', render: (r) => money(r.avgCostMinor) },
           {
             key: 'stock',
-            header: 'Tồn',
+            header: t('Tồn'),
             align: 'right',
-            render: (r) => (r.trackInventory ? <span className={r.qtyOnHandMilli <= 0 ? 'font-semibold text-red-600' : ''}>{qty(r.qtyOnHandMilli)} {r.baseUnitName}</span> : <span className="text-slate-400">Không theo dõi</span>),
+            render: (r) => (r.trackInventory ? <span className={r.qtyOnHandMilli <= 0 ? 'font-semibold text-red-600' : ''}>{qty(r.qtyOnHandMilli)} {r.baseUnitName}</span> : <span className="text-slate-400">{t('Không theo dõi')}</span>),
           },
         ]}
       />
@@ -175,8 +177,8 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
 
   const save = async () => {
     setErr(null);
-    if (rows.some((r) => !r.unitId)) return setErr('Chọn đơn vị cho mọi dòng');
-    if (rows.some((r) => r.retailPriceMinor === null)) return setErr('Nhập giá bán lẻ cho mọi đơn vị');
+    if (rows.some((r) => !r.unitId)) return setErr(t('Chọn đơn vị cho mọi dòng'));
+    if (rows.some((r) => r.retailPriceMinor === null)) return setErr(t('Nhập giá bán lẻ cho mọi đơn vị'));
     setBusy(true);
     try {
       const body = {
@@ -201,7 +203,7 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
       };
       if (product) await api.put(`/products/${product.id}`, body);
       else await api.post('/products', body);
-      toast('Đã lưu sản phẩm');
+      toast(t('Đã lưu sản phẩm'));
       void qc.invalidateQueries({ queryKey: ['products'] });
       onClose();
     } catch (e) {
@@ -213,12 +215,12 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
 
   const genBarcode = async (i: number) => {
     const r = rows[i]!;
-    if (!r.id) return toast('Lưu sản phẩm trước rồi mới tạo mã vạch nội bộ', 'info');
+    if (!r.id) return toast(t('Lưu sản phẩm trước rồi mới tạo mã vạch nội bộ'), 'info');
     try {
       const res = await api.post<{ barcode: string }>(`/product-units/${r.id}/internal-barcode`);
       setRow(i, { barcodes: [r.barcodes, res.barcode].filter(Boolean).join(', ') });
       void qc.invalidateQueries({ queryKey: ['products'] });
-      toast(`Đã tạo mã ${res.barcode}`);
+      toast(t('Đã tạo mã {code}', { code: res.barcode }));
     } catch (e) {
       toast(errMsg(e), 'error');
     }
@@ -229,29 +231,29 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
       open
       size="xl"
       onClose={onClose}
-      title={product ? `Sửa: ${product.name}` : 'Thêm sản phẩm'}
+      title={product ? t('Sửa: {name}', { name: product.name }) : t('Thêm sản phẩm')}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Hủy
+            {t('Hủy')}
           </Button>
           <Button onClick={() => void save()} loading={busy} disabled={!name.trim()}>
-            Lưu
+            {t('Lưu')}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <div className="grid gap-3 md:grid-cols-4">
-          <Field label="Tên sản phẩm *" className="md:col-span-2">
+          <Field label={t('Tên sản phẩm *')} className="md:col-span-2">
             <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Mã hàng" hint="Để trống sẽ tự sinh">
+          <Field label={t('Mã hàng')} hint={t('Để trống sẽ tự sinh')}>
             <Input value={sku} onChange={(e) => setSku(e.target.value)} />
           </Field>
-          <Field label="Danh mục">
+          <Field label={t('Danh mục')}>
             <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">— Không —</option>
+              <option value="">{t('— Không —')}</option>
               {cats.data
                 ?.filter((c) => c.active || c.id === categoryId)
                 .map((c) => (
@@ -263,25 +265,25 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
           </Field>
         </div>
         <div className="flex gap-6">
-          <Checkbox checked={track} onChange={setTrack} label="Theo dõi tồn kho" />
-          <Checkbox checked={active} onChange={setActive} label="Đang bán" />
+          <Checkbox checked={track} onChange={setTrack} label={t('Theo dõi tồn kho')} />
+          <Checkbox checked={active} onChange={setActive} label={t('Đang bán')} />
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-semibold">Đơn vị tính & giá bán</h3>
+            <h3 className="font-semibold">{t('Đơn vị tính & giá bán')}</h3>
             <Button size="sm" variant="outline" onClick={() => setRows([...rows, { unitId: '', factor: 2, isBase: false, retailPriceMinor: null, wholesalePriceMinor: null, barcodes: '', active: true }])}>
-              <Plus size={14} /> Thêm đơn vị quy đổi
+              <Plus size={14} /> {t('Thêm đơn vị quy đổi')}
             </Button>
           </div>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500">
               <tr>
-                <th className="py-1">Đơn vị</th>
-                <th className="w-28">Quy đổi</th>
-                <th className="w-36">Giá lẻ *</th>
-                <th className="w-36">Giá sỉ</th>
-                <th>Mã vạch (cách nhau dấu phẩy)</th>
-                <th className="w-20 text-center">Bán</th>
+                <th className="py-1">{t('Đơn vị')}</th>
+                <th className="w-28">{t('Quy đổi')}</th>
+                <th className="w-36">{t('Giá lẻ *')}</th>
+                <th className="w-36">{t('Giá sỉ')}</th>
+                <th>{t('Mã vạch (cách nhau dấu phẩy)')}</th>
+                <th className="w-20 text-center">{t('Bán')}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -290,17 +292,17 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
                 <tr key={i} className="border-t border-slate-100 align-top">
                   <td className="py-2 pr-2">
                     <Select value={r.unitId} onChange={(e) => setRow(i, { unitId: e.target.value })} disabled={!!r.id && r.isBase && !!product && product.qtyOnHandMilli !== 0}>
-                      <option value="">Chọn…</option>
+                      <option value="">{t('Chọn…')}</option>
                       {units.data
                         ?.filter((u) => u.active || u.id === r.unitId)
                         .map((u) => (
                           <option key={u.id} value={u.id}>
                             {u.name}
-                            {u.allowDecimal ? ' (bán lẻ thập phân)' : ''}
+                            {u.allowDecimal ? ` (${t('bán lẻ thập phân')})` : ''}
                           </option>
                         ))}
                     </Select>
-                    {r.isBase && <div className="mt-1 text-xs text-brand-700">Đơn vị cơ bản (tồn kho tính theo đơn vị này)</div>}
+                    {r.isBase && <div className="mt-1 text-xs text-brand-700">{t('Đơn vị cơ bản (tồn kho tính theo đơn vị này)')}</div>}
                   </td>
                   <td className="py-2 pr-2">
                     {r.isBase ? (
@@ -319,7 +321,7 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
                     <div className="flex gap-1">
                       <Input value={r.barcodes} onChange={(e) => setRow(i, { barcodes: e.target.value })} />
                       {can('products.write') && (
-                        <Button size="sm" variant="outline" className="h-10" title="Tạo mã vạch nội bộ" onClick={() => void genBarcode(i)}>
+                        <Button size="sm" variant="outline" className="h-10" title={t('Tạo mã vạch nội bộ')} onClick={() => void genBarcode(i)}>
                           <Barcode size={16} />
                         </Button>
                       )}
@@ -339,7 +341,7 @@ function ProductForm({ product, onClose }: { product: ProductDto | null; onClose
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-slate-500">VD: Lon (cơ bản) · Lốc = 6 Lon · Thùng = 24 Lon. Quét mã vạch thùng sẽ bán 1 thùng và trừ 24 lon trong kho.</p>
+          <p className="mt-2 text-xs text-slate-500">{t('VD: Lon (cơ bản) · Lốc = 6 Lon · Thùng = 24 Lon. Quét mã vạch thùng sẽ bán 1 thùng và trừ 24 lon trong kho.')}</p>
         </div>
         {err && <Alert kind="error">{err}</Alert>}
       </div>
@@ -372,7 +374,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const r = await api.post<any>(`/products-import/commit?filename=${encodeURIComponent(file.name)}&withOpening=${withOpening && can('inventory.receive') ? 1 : 0}`, undefined, { raw: await file.arrayBuffer() } as any);
-      toast(`Đã nhập ${r.created} sản phẩm${r.skipped ? `, bỏ qua ${r.skipped} dòng lỗi` : ''}`);
+      toast(r.skipped ? t('Đã nhập {n} sản phẩm, bỏ qua {skipped} dòng lỗi', { n: r.created, skipped: r.skipped }) : t('Đã nhập {n} sản phẩm', { n: r.created }));
       void qc.invalidateQueries({ queryKey: ['products'] });
       onClose();
     } catch (e) {
@@ -386,14 +388,14 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
       open
       size="xl"
       onClose={onClose}
-      title="Nhập sản phẩm từ Excel / CSV"
+      title={t('Nhập sản phẩm từ Excel / CSV')}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Đóng
+            {t('Đóng')}
           </Button>
           <Button onClick={() => void commit()} disabled={!preview?.valid} loading={busy}>
-            Nhập {preview?.valid ?? 0} sản phẩm hợp lệ
+            {t('Nhập {n} sản phẩm hợp lệ', { n: preview?.valid ?? 0 })}
           </Button>
         </>
       }
@@ -401,29 +403,29 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={() => void download('/products-import/template', 'mau-nhap-san-pham.xlsx').catch((e) => toast(errMsg(e), 'error'))}>
-            <Download size={16} /> Tải file mẫu
+            <Download size={16} /> {t('Tải file mẫu')}
           </Button>
           <input type="file" accept=".xlsx,.csv" onChange={(e) => e.target.files?.[0] && void doPreview(e.target.files[0])} />
-          {can('inventory.receive') && <Checkbox checked={withOpening} onChange={setWithOpening} label="Tạo phiếu nhập tồn đầu từ cột Tồn đầu" />}
+          {can('inventory.receive') && <Checkbox checked={withOpening} onChange={setWithOpening} label={t('Tạo phiếu nhập tồn đầu từ cột Tồn đầu')} />}
         </div>
         {err && <Alert kind="error">{err}</Alert>}
         {preview && (
           <>
             <Alert kind={preview.invalid ? 'warn' : 'ok'}>
-              Hợp lệ: <b>{preview.valid}</b> · Lỗi: <b>{preview.invalid}</b> (dòng lỗi sẽ bị bỏ qua)
+              {t('Hợp lệ')}: <b>{preview.valid}</b> · {t('Lỗi')}: <b>{preview.invalid}</b> ({t('dòng lỗi sẽ bị bỏ qua')})
             </Alert>
             <div className="max-h-[45vh] overflow-auto rounded border border-slate-200">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-left">
                   <tr>
-                    <th className="px-2 py-1">Dòng</th>
-                    <th>Mã</th>
-                    <th>Tên</th>
-                    <th>ĐV</th>
-                    <th className="text-right">Giá lẻ</th>
-                    <th className="text-right">Tồn đầu</th>
-                    <th>ĐV lớn</th>
-                    <th>Lỗi</th>
+                    <th className="px-2 py-1">{t('Dòng')}</th>
+                    <th>{t('Mã')}</th>
+                    <th>{t('Tên')}</th>
+                    <th>{t('ĐV')}</th>
+                    <th className="text-right">{t('Giá lẻ')}</th>
+                    <th className="text-right">{t('Tồn đầu')}</th>
+                    <th>{t('ĐV lớn')}</th>
+                    <th>{t('Lỗi')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -468,7 +470,7 @@ function Categories({ canWrite }: { canWrite: boolean }) {
       {canWrite && (
         <div className="mb-3 flex justify-end">
           <Button onClick={() => setEdit({ name: '', active: true })}>
-            <Plus size={16} /> Thêm danh mục
+            <Plus size={16} /> {t('Thêm danh mục')}
           </Button>
         </div>
       )}
@@ -477,18 +479,18 @@ function Categories({ canWrite }: { canWrite: boolean }) {
         rowKey={(r) => r.id}
         onRow={canWrite ? (r) => setEdit(r) : undefined}
         columns={[
-          { key: 'n', header: 'Tên danh mục', render: (r) => r.name },
-          { key: 'c', header: 'Số sản phẩm', align: 'right', render: (r) => r.productCount },
-          { key: 'a', header: '', render: (r) => (r.active ? <Badge color="green">Đang dùng</Badge> : <Badge>Ẩn</Badge>) },
+          { key: 'n', header: t('Tên danh mục'), render: (r) => r.name },
+          { key: 'c', header: t('Số sản phẩm'), align: 'right', render: (r) => r.productCount },
+          { key: 'a', header: '', render: (r) => (r.active ? <Badge color="green">{t('Đang dùng')}</Badge> : <Badge>{t('Ẩn')}</Badge>) },
         ]}
       />
       {edit && (
-        <Modal open size="sm" onClose={() => setEdit(null)} title={edit.id ? 'Sửa danh mục' : 'Thêm danh mục'} footer={<Button onClick={() => void save()}>Lưu</Button>}>
+        <Modal open size="sm" onClose={() => setEdit(null)} title={edit.id ? t('Sửa danh mục') : t('Thêm danh mục')} footer={<Button onClick={() => void save()}>{t('Lưu')}</Button>}>
           <div className="space-y-3">
-            <Field label="Tên danh mục">
+            <Field label={t('Tên danh mục')}>
               <Input autoFocus value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void save()} />
             </Field>
-            {edit.id && <Checkbox checked={edit.active ?? true} onChange={(v) => setEdit({ ...edit, active: v })} label="Đang dùng" />}
+            {edit.id && <Checkbox checked={edit.active ?? true} onChange={(v) => setEdit({ ...edit, active: v })} label={t('Đang dùng')} />}
           </div>
         </Modal>
       )}
@@ -516,7 +518,7 @@ function Units({ canWrite }: { canWrite: boolean }) {
       {canWrite && (
         <div className="mb-3 flex justify-end">
           <Button onClick={() => setEdit({ name: '', allowDecimal: false, active: true })}>
-            <Plus size={16} /> Thêm đơn vị
+            <Plus size={16} /> {t('Thêm đơn vị')}
           </Button>
         </div>
       )}
@@ -525,19 +527,19 @@ function Units({ canWrite }: { canWrite: boolean }) {
         rowKey={(r) => r.id}
         onRow={canWrite ? (r) => setEdit(r) : undefined}
         columns={[
-          { key: 'n', header: 'Đơn vị', render: (r) => r.name },
-          { key: 'd', header: 'Bán số lẻ (1,5 kg…)', render: (r) => (r.allowDecimal ? 'Có' : 'Không') },
-          { key: 'a', header: '', render: (r) => (r.active ? <Badge color="green">Đang dùng</Badge> : <Badge>Ẩn</Badge>) },
+          { key: 'n', header: t('Đơn vị'), render: (r) => r.name },
+          { key: 'd', header: t('Bán số lẻ (1,5 kg…)'), render: (r) => (r.allowDecimal ? t('Có') : t('Không')) },
+          { key: 'a', header: '', render: (r) => (r.active ? <Badge color="green">{t('Đang dùng')}</Badge> : <Badge>{t('Ẩn')}</Badge>) },
         ]}
       />
       {edit && (
-        <Modal open size="sm" onClose={() => setEdit(null)} title={edit.id ? 'Sửa đơn vị' : 'Thêm đơn vị'} footer={<Button onClick={() => void save()}>Lưu</Button>}>
+        <Modal open size="sm" onClose={() => setEdit(null)} title={edit.id ? t('Sửa đơn vị') : t('Thêm đơn vị')} footer={<Button onClick={() => void save()}>{t('Lưu')}</Button>}>
           <div className="space-y-3">
-            <Field label="Tên đơn vị">
+            <Field label={t('Tên đơn vị')}>
               <Input autoFocus value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             </Field>
-            <Checkbox checked={edit.allowDecimal ?? false} onChange={(v) => setEdit({ ...edit, allowDecimal: v })} label="Cho phép bán số lượng thập phân (kg, mét, lít…)" />
-            {edit.id && <Checkbox checked={edit.active ?? true} onChange={(v) => setEdit({ ...edit, active: v })} label="Đang dùng" />}
+            <Checkbox checked={edit.allowDecimal ?? false} onChange={(v) => setEdit({ ...edit, allowDecimal: v })} label={t('Cho phép bán số lượng thập phân (kg, mét, lít…)')} />
+            {edit.id && <Checkbox checked={edit.active ?? true} onChange={(v) => setEdit({ ...edit, active: v })} label={t('Đang dùng')} />}
           </div>
         </Modal>
       )}

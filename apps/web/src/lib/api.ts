@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { ApiErrorDto } from '@pos/shared';
+import { getLang, tMsg } from './i18n.ts';
 
 export class ApiError extends Error {
   constructor(
@@ -39,6 +40,7 @@ export interface ReqOpts {
 async function doFetch(method: string, url: string, o: ReqOpts): Promise<Response> {
   const headers: Record<string, string> = { ...(o.headers ?? {}) };
   if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
+  headers['X-Lang'] = getLang();
   let body: BodyInit | undefined;
   if (o.raw !== undefined) {
     body = o.raw;
@@ -109,12 +111,25 @@ export async function download(url: string, fallbackName: string): Promise<void>
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/**
+ * UUID v4. crypto.randomUUID chỉ có trên HTTPS hoặc localhost; khi mở qua http://IP-LAN
+ * (không phải "secure context") thì dùng crypto.getRandomValues, có ở mọi ngữ cảnh.
+ */
+export function uuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 export function newIdemKey(): string {
-  return crypto.randomUUID();
+  return uuid();
 }
 
 export function errMsg(e: unknown): string {
-  if (e instanceof ApiError) return e.message;
-  if (e instanceof Error) return e.message;
-  return String(e);
+  if (e instanceof ApiError) return tMsg(e.message);
+  if (e instanceof Error) return tMsg(e.message);
+  return tMsg(String(e));
 }

@@ -6,8 +6,9 @@ import type { ProductDto, ProductUnitDto } from '@pos/shared';
 import { api } from '../lib/api.ts';
 import { money, qty } from '../lib/format.ts';
 import { Input, cx } from './ui.tsx';
+import { t } from '../lib/i18n.ts';
 
-export function ProductSearch({ onPick, placeholder = 'Quét mã vạch hoặc tìm sản phẩm…', baseOnly = false }: { onPick: (p: ProductDto, u: ProductUnitDto) => void; placeholder?: string; baseOnly?: boolean }) {
+export function ProductSearch({ onPick, placeholder, baseOnly = false }: { onPick: (p: ProductDto, u: ProductUnitDto) => void; placeholder?: string; baseOnly?: boolean }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const res = useQuery({ queryKey: ['ps', q], queryFn: () => api.get<{ items: ProductDto[] }>(`/products?limit=10&q=${encodeURIComponent(q.trim())}`), enabled: q.trim().length > 0 });
@@ -21,7 +22,7 @@ export function ProductSearch({ onPick, placeholder = 'Quét mã vạch hoặc t
     <div className="relative">
       <Input
         value={q}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('Quét mã vạch hoặc tìm sản phẩm…')}
         onChange={(e) => {
           setQ(e.target.value);
           setSel(0);
@@ -48,7 +49,7 @@ export function ProductSearch({ onPick, placeholder = 'Quét mã vạch hoặc t
               <button className="min-w-0 flex-1 text-left" onClick={() => pick(p)}>
                 <div className="truncate font-medium">{p.name}</div>
                 <div className="text-xs text-slate-500">
-                  {p.sku} · tồn {qty(p.qtyOnHandMilli)} {p.baseUnitName} · vốn {money(p.avgCostMinor)}
+                  {p.sku} · {t('tồn {qty} {unit} · vốn {cost}', { qty: qty(p.qtyOnHandMilli), unit: p.baseUnitName, cost: money(p.avgCostMinor) })}
                 </div>
               </button>
               {!baseOnly && (

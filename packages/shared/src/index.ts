@@ -7,3 +7,4 @@ export * from './barcode.ts';
 export * from './barcode-svg.ts';
 export * from './contracts.ts';
 export * from './time.ts';
+export * from './i18n/index.ts';

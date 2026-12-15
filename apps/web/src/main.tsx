@@ -6,6 +6,11 @@ import { BrowserRouter } from 'react-router';
 import './index.css';
 import { App } from './App.tsx';
 import { ApiError } from './lib/api.ts';
+import { useApp } from './lib/store.ts';
+import { applyTheme } from './lib/theme.ts';
+
+// Màu chủ đạo + sáng/tối đã lưu trên máy: áp dụng trước khi vẽ để không nháy màu
+applyTheme();
 
 const qc = new QueryClient({
   defaultOptions: {
@@ -17,11 +22,18 @@ const qc = new QueryClient({
   },
 });
 
+/** Đổi ngôn ngữ thì vẽ lại toàn bộ cây giao diện (các câu được dịch lúc render). */
+function Root() {
+  const lang = useApp((s) => s.lang);
+  document.documentElement.lang = lang;
+  return <App key={lang} />;
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
       <BrowserRouter>
-        <App />
+        <Root />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

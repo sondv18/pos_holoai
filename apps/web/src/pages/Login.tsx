@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { api, errMsg } from '../lib/api.ts';
 import { Alert, Button, Field, Input } from '../components/ui.tsx';
+import { LangSwitch } from '../components/LangSwitch.tsx';
+import { t } from '../lib/i18n.ts';
 
 export function LoginPage({ onLogin }: { onLogin: () => Promise<void> }) {
   const [username, setUsername] = useState(localStorage.getItem('lastUser') ?? '');
@@ -26,26 +28,29 @@ export function LoginPage({ onLogin }: { onLogin: () => Promise<void> }) {
   };
 
   return (
-    <div className="flex h-full items-center justify-center bg-gradient-to-br from-brand-700 to-slate-900 p-4">
+    <div className="relative flex h-full items-center justify-center bg-gradient-to-br from-brand-700 to-[#0f172a] p-4">
+      <div className="theme-fixed absolute right-3 top-3">
+        <LangSwitch dark />
+      </div>
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-2xl font-bold text-white">H</div>
           <h1 className="text-2xl font-bold">POS HoloAI</h1>
-          <p className="text-sm text-slate-500">Đăng nhập để bắt đầu bán hàng</p>
+          <p className="text-sm text-slate-500">{t('Đăng nhập để bắt đầu bán hàng')}</p>
         </div>
         <div className="space-y-4">
-          <Field label="Tên đăng nhập">
+          <Field label={t('Tên đăng nhập')}>
             <Input autoFocus={!username} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
           </Field>
-          <Field label="Mật khẩu">
+          <Field label={t('Mật khẩu')}>
             <Input autoFocus={!!username} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </Field>
           {err && <Alert kind="error">{err}</Alert>}
           <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!username || !password}>
-            Đăng nhập
+            {t('Đăng nhập')}
           </Button>
         </div>
-        <p className="mt-6 text-center text-xs text-slate-400">Phần mềm tự do, mã nguồn mở theo giấy phép GPL-3.0</p>
+        <p className="mt-6 text-center text-xs text-slate-400">{t('Phần mềm tự do, mã nguồn mở theo giấy phép GPL-3.0')}</p>
       </form>
     </div>
   );

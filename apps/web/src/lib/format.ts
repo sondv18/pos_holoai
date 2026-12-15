@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { formatMoney, formatQty, formatDateTime, formatDate } from '@pos/shared';
 import { useApp } from './store.ts';
+import { t } from './i18n.ts';
 
 export const tz = () => useApp.getState().me?.store.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const money = (v: number | null | undefined) => (v === null || v === undefined ? '—' : formatMoney(v));
@@ -26,3 +27,8 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'debt.override_limit': 'Ghi nợ vượt hạn mức',
   'debt.sell': 'Bán ghi nợ',
 };
+
+/** Nhãn đã dịch theo ngôn ngữ giao diện (gọi lúc render). */
+export const roleLabel = (r: string): string => t(ROLE_LABEL[r] ?? r);
+export const methodLabel = (m: string): string => t(METHOD_LABEL[m] ?? m);
+export const permissionLabel = (p: string): string => t(PERMISSION_LABEL[p] ?? p);

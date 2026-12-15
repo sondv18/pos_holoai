@@ -8,6 +8,7 @@ import { GlobalDialogs } from './components/dialogs.tsx';
 import { Layout } from './components/Layout.tsx';
 import { Loading } from './components/ui.tsx';
 import { Toasts } from './components/Toasts.tsx';
+import { t } from './lib/i18n.ts';
 import { LoginPage } from './pages/Login.tsx';
 import { SetupPage } from './pages/Setup.tsx';
 import { PosPage } from './pages/pos/PosPage.tsx';
@@ -75,10 +76,10 @@ export function App() {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <div>
-          <div className="text-lg font-semibold">Không kết nối được máy chủ POS HoloAI</div>
-          <div className="mt-2 text-slate-500">Hãy mở lại ứng dụng từ biểu tượng trên màn hình.</div>
+          <div className="text-lg font-semibold">{t('Không kết nối được máy chủ POS HoloAI')}</div>
+          <div className="mt-2 text-slate-500">{t('Hãy mở lại ứng dụng từ biểu tượng trên màn hình.')}</div>
           <button className="mt-4 rounded bg-brand-600 px-4 py-2 text-white" onClick={() => void load()}>
-            Thử lại
+            {t('Thử lại')}
           </button>
         </div>
       </div>
@@ -91,7 +92,7 @@ export function App() {
           onLogin={async () => {
             await load();
             // Điện thoại (màn hẹp): ở lại Tổng quan; máy tính: vào thẳng màn bán hàng.
-            if (loc.pathname === '/' || loc.pathname === '/login') nav(window.matchMedia('(min-width: 768px)').matches ? '/pos' : '/');
+            if (loc.pathname === '/' || loc.pathname === '/login') nav(window.matchMedia('(min-width: 1024px)').matches ? '/pos' : '/');
           }}
         />
         <Toasts />

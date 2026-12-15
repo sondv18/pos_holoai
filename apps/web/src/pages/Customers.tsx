@@ -5,6 +5,7 @@ import { HandCoins, Plus, Printer } from 'lucide-react';
 import { api, errMsg, newIdemKey } from '../lib/api.ts';
 import { dt, money } from '../lib/format.ts';
 import { printUrl } from '../lib/print.ts';
+import { t } from '../lib/i18n.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { SaleDetail } from './Sales.tsx';
 import { Alert, Badge, Button, Checkbox, Field, Input, Modal, MoneyInput, PageHeader, Pager, Select, Table, Tabs, Textarea } from '../components/ui.tsx';
@@ -23,11 +24,11 @@ export default function Customers() {
   return (
     <div>
       <PageHeader
-        title="Khách hàng & công nợ"
+        title={t('Khách hàng & công nợ')}
         actions={
           can('customers.write') && (
             <Button onClick={() => setEdit('new')}>
-              <Plus size={16} /> Thêm khách
+              <Plus size={16} /> {t('Thêm khách')}
             </Button>
           )
         }
@@ -35,26 +36,26 @@ export default function Customers() {
       <div className="mb-3 flex items-center gap-3">
         <Input
           className="w-72"
-          placeholder="Tên, SĐT, mã khách…"
+          placeholder={t('Tên, SĐT, mã khách…')}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
             setOffset(0);
           }}
         />
-        <Checkbox checked={onlyDebt} onChange={setOnlyDebt} label="Chỉ khách đang nợ" />
+        <Checkbox checked={onlyDebt} onChange={setOnlyDebt} label={t('Chỉ khách đang nợ')} />
       </div>
       <Table
         rows={list.data?.items ?? []}
         rowKey={(r) => r.id}
         onRow={(r) => setView(r.id)}
         columns={[
-          { key: 'c', header: 'Mã', render: (r) => <span className="font-mono text-xs">{r.code}</span> },
-          { key: 'n', header: 'Tên khách', render: (r) => <span className="font-medium">{r.name}</span> },
-          { key: 'p', header: 'SĐT', render: (r) => r.phone ?? '' },
-          { key: 'g', header: 'Nhóm', render: (r) => (r.priceLevel === 'wholesale' ? <Badge color="blue">{r.groupName}</Badge> : r.groupName) },
-          { key: 'l', header: 'Hạn mức nợ', align: 'right', render: (r) => (r.creditLimitMinor === null ? 'Không giới hạn' : money(r.creditLimitMinor)) },
-          { key: 'd', header: 'Đang nợ', align: 'right', render: (r) => <span className={r.debtBalanceMinor > 0 ? 'font-bold text-red-600' : ''}>{money(r.debtBalanceMinor)}</span> },
+          { key: 'c', header: t('Mã'), render: (r) => <span className="font-mono text-xs">{r.code}</span> },
+          { key: 'n', header: t('Tên khách'), primary: true, render: (r) => <span className="font-medium">{r.name}</span> },
+          { key: 'p', header: t('SĐT'), render: (r) => r.phone ?? '' },
+          { key: 'g', header: t('Nhóm'), render: (r) => (r.priceLevel === 'wholesale' ? <Badge color="blue">{r.groupName}</Badge> : r.groupName) },
+          { key: 'l', header: t('Hạn mức nợ'), align: 'right', render: (r) => (r.creditLimitMinor === null ? t('Không giới hạn') : money(r.creditLimitMinor)) },
+          { key: 'd', header: t('Đang nợ'), align: 'right', render: (r) => <span className={r.debtBalanceMinor > 0 ? 'font-bold text-red-600' : ''}>{money(r.debtBalanceMinor)}</span> },
         ]}
       />
       <Pager total={list.data?.total ?? 0} limit={50} offset={offset} onChange={setOffset} />
@@ -102,7 +103,7 @@ function CustomerForm({ customer, onClose }: { customer: any | null; onClose: ()
       if (!customer && opening && canLimit) body.openingDebtMinor = opening;
       if (customer) await api.put(`/customers/${customer.id}`, body);
       else await api.post('/customers', body);
-      toast('Đã lưu khách hàng');
+      toast(t('Đã lưu khách hàng'));
       void qc.invalidateQueries({ queryKey: ['customers'] });
       void qc.invalidateQueries({ queryKey: ['customer'] });
       onClose();
@@ -117,23 +118,23 @@ function CustomerForm({ customer, onClose }: { customer: any | null; onClose: ()
     <Modal
       open
       onClose={onClose}
-      title={customer ? `Sửa khách: ${customer.name}` : 'Thêm khách hàng'}
+      title={customer ? t('Sửa khách: {name}', { name: customer.name }) : t('Thêm khách hàng')}
       footer={
         <Button onClick={() => void save()} loading={busy} disabled={!f.name.trim()}>
-          Lưu
+          {t('Lưu')}
         </Button>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Tên khách *" className="sm:col-span-2">
+        <Field label={t('Tên khách *')} className="sm:col-span-2">
           <Input autoFocus value={f.name} onChange={set('name')} />
         </Field>
-        <Field label="Số điện thoại">
+        <Field label={t('Số điện thoại')}>
           <Input value={f.phone} onChange={set('phone')} />
         </Field>
-        <Field label="Nhóm giá">
+        <Field label={t('Nhóm giá')}>
           <Select value={f.groupId} onChange={set('groupId')}>
-            <option value="">Mặc định</option>
+            <option value="">{t('Mặc định')}</option>
             {groups.data?.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -141,24 +142,24 @@ function CustomerForm({ customer, onClose }: { customer: any | null; onClose: ()
             ))}
           </Select>
         </Field>
-        <Field label="Địa chỉ" className="sm:col-span-2">
+        <Field label={t('Địa chỉ')} className="sm:col-span-2">
           <Input value={f.address} onChange={set('address')} />
         </Field>
-        <Field label="Mã số thuế">
+        <Field label={t('Mã số thuế')}>
           <Input value={f.taxCode} onChange={set('taxCode')} />
         </Field>
-        <div className="pt-6">{customer && <Checkbox checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Đang giao dịch" />}</div>
+        <div className="pt-6">{customer && <Checkbox checked={f.active} onChange={(v) => setF({ ...f, active: v })} label={t('Đang giao dịch')} />}</div>
         <div className="sm:col-span-2">
-          <Checkbox checked={limited} disabled={!canLimit} onChange={setLimited} label="Giới hạn hạn mức nợ" />
+          <Checkbox checked={limited} disabled={!canLimit} onChange={setLimited} label={t('Giới hạn hạn mức nợ')} />
           {limited && <MoneyInput value={limit} onChange={setLimit} disabled={!canLimit} className="mt-2" />}
-          {!canLimit && <div className="mt-1 text-xs text-slate-500">Chỉ quản lý được đặt hạn mức nợ.</div>}
+          {!canLimit && <div className="mt-1 text-xs text-slate-500">{t('Chỉ quản lý được đặt hạn mức nợ.')}</div>}
         </div>
         {!customer && canLimit && (
-          <Field label="Nợ đầu kỳ (nếu khách đang nợ từ trước)" className="sm:col-span-2">
+          <Field label={t('Nợ đầu kỳ (nếu khách đang nợ từ trước)')} className="sm:col-span-2">
             <MoneyInput value={opening} onChange={setOpening} />
           </Field>
         )}
-        <Field label="Ghi chú" className="sm:col-span-2">
+        <Field label={t('Ghi chú')} className="sm:col-span-2">
           <Textarea rows={2} value={f.note} onChange={set('note')} />
         </Field>
         {err && (
@@ -187,18 +188,18 @@ function CustomerDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
       open
       size="xl"
       onClose={onClose}
-      title={d ? `${d.name} (${d.code})` : 'Khách hàng'}
+      title={d ? `${d.name} (${d.code})` : t('Khách hàng')}
       footer={
         d && (
           <>
             {can('customers.write') && (
               <Button variant="outline" onClick={() => onEdit(d)}>
-                Sửa thông tin
+                {t('Sửa thông tin')}
               </Button>
             )}
             {can('debt.collect') && d.debtBalanceMinor > 0 && (
               <Button onClick={() => setPaying(true)}>
-                <HandCoins size={16} /> Thu nợ
+                <HandCoins size={16} /> {t('Thu nợ')}
               </Button>
             )}
           </>
@@ -209,15 +210,15 @@ function CustomerDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-red-50 p-3">
-              <div className="text-xs text-slate-500">Đang nợ</div>
+              <div className="text-xs text-slate-500">{t('Đang nợ')}</div>
               <div className="text-2xl font-bold text-red-600 tabular">{money(d.debtBalanceMinor)}</div>
             </div>
             <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-xs text-slate-500">Hạn mức</div>
-              <div className="text-xl font-semibold tabular">{d.creditLimitMinor === null ? 'Không giới hạn' : money(d.creditLimitMinor)}</div>
+              <div className="text-xs text-slate-500">{t('Hạn mức')}</div>
+              <div className="text-xl font-semibold tabular">{d.creditLimitMinor === null ? t('Không giới hạn') : money(d.creditLimitMinor)}</div>
             </div>
             <div className="rounded-lg bg-slate-50 p-3 text-sm">
-              <div>{d.phone ?? 'Chưa có SĐT'}</div>
+              <div>{d.phone ?? t('Chưa có SĐT')}</div>
               <div className="text-slate-500">{d.address ?? ''}</div>
               <div className="text-slate-500">{d.groupName}</div>
             </div>
@@ -226,8 +227,8 @@ function CustomerDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'ledger', label: 'Sổ công nợ' },
-              { value: 'sales', label: 'Lịch sử mua hàng' },
+              { value: 'ledger', label: t('Sổ công nợ') },
+              { value: 'sales', label: t('Lịch sử mua hàng') },
             ]}
           />
           {tab === 'ledger' ? (
@@ -235,18 +236,18 @@ function CustomerDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
               rows={ledger.data ?? []}
               rowKey={(r) => r.id}
               columns={[
-                { key: 't', header: 'Thời gian', render: (r) => dt(r.createdAt) },
-                { key: 'k', header: 'Loại', render: (r) => LEDGER_TYPE[r.type] ?? r.type },
-                { key: 'd', header: 'Chứng từ', render: (r) => <span className="font-mono text-xs">{r.docNo}</span> },
-                { key: 'a', header: 'Phát sinh', align: 'right', render: (r) => <span className={r.amountMinor > 0 ? 'text-red-600' : 'text-emerald-600'}>{(r.amountMinor > 0 ? '+' : '') + money(r.amountMinor)}</span> },
-                { key: 'b', header: 'Dư nợ', align: 'right', render: (r) => <b>{money(r.balanceMinor)}</b> },
-                { key: 'n', header: 'Ghi chú', render: (r) => <span className="text-xs">{r.note ?? ''}</span> },
+                { key: 't', header: t('Thời gian'), render: (r) => dt(r.createdAt) },
+                { key: 'k', header: t('Loại'), render: (r) => t(LEDGER_TYPE[r.type] ?? r.type) },
+                { key: 'd', header: t('Chứng từ'), render: (r) => <span className="font-mono text-xs">{r.docNo}</span> },
+                { key: 'a', header: t('Phát sinh'), align: 'right', render: (r) => <span className={r.amountMinor > 0 ? 'text-red-600' : 'text-emerald-600'}>{(r.amountMinor > 0 ? '+' : '') + money(r.amountMinor)}</span> },
+                { key: 'b', header: t('Dư nợ'), align: 'right', render: (r) => <b>{money(r.balanceMinor)}</b> },
+                { key: 'n', header: t('Ghi chú'), render: (r) => <span className="text-xs">{r.note ?? ''}</span> },
                 {
                   key: 'p',
                   header: '',
                   render: (r) =>
                     r.sourceType === 'debt_payment' ? (
-                      <button className="text-slate-500 hover:text-brand-700" title="In phiếu thu" onClick={() => void printUrl(`/print/debt/${r.sourceId}`)}>
+                      <button className="text-slate-500 hover:text-brand-700" title={t('In phiếu thu')} onClick={() => void printUrl(`/print/debt/${r.sourceId}`)}>
                         <Printer size={14} />
                       </button>
                     ) : null,
@@ -259,11 +260,11 @@ function CustomerDetail({ id, onClose, onEdit }: { id: string; onClose: () => vo
               rowKey={(r) => r.id}
               onRow={(r) => setSale(r.id)}
               columns={[
-                { key: 'n', header: 'Số phiếu', render: (r) => <span className="font-mono">{r.invoiceNo}</span> },
-                { key: 't', header: 'Thời gian', render: (r) => dt(r.soldAt) },
-                { key: 'v', header: 'Tổng', align: 'right', render: (r) => money(r.totalMinor) },
-                { key: 'd', header: 'Ghi nợ', align: 'right', render: (r) => (r.debtMinor ? money(r.debtMinor) : '') },
-                { key: 's', header: '', render: (r) => (r.status === 'voided' ? <Badge color="red">Đã hủy</Badge> : null) },
+                { key: 'n', header: t('Số phiếu'), render: (r) => <span className="font-mono">{r.invoiceNo}</span> },
+                { key: 't', header: t('Thời gian'), render: (r) => dt(r.soldAt) },
+                { key: 'v', header: t('Tổng'), align: 'right', render: (r) => money(r.totalMinor) },
+                { key: 'd', header: t('Ghi nợ'), align: 'right', render: (r) => (r.debtMinor ? money(r.debtMinor) : '') },
+                { key: 's', header: '', render: (r) => (r.status === 'voided' ? <Badge color="red">{t('Đã hủy')}</Badge> : null) },
               ]}
             />
           )}
@@ -289,7 +290,7 @@ function DebtPayment({ customer, onClose }: { customer: any; onClose: () => void
     setErr(null);
     try {
       const r = await api.post<any>(`/customers/${customer.id}/debt-payments`, { amountMinor: amount, method, note: note || null }, { headers: { 'Idempotency-Key': key } });
-      toast(`Đã thu ${money(amount)} · còn nợ ${money(r.balanceMinor)}`);
+      toast(t('Đã thu {amount} · còn nợ {balance}', { amount: money(amount), balance: money(r.balanceMinor) }));
       for (const k of ['customer', 'customer-ledger', 'customers', 'shift-current']) void qc.invalidateQueries({ queryKey: [k] });
       if (print) void printUrl(`/print/debt/${r.id}`);
       onClose();
@@ -304,31 +305,31 @@ function DebtPayment({ customer, onClose }: { customer: any; onClose: () => void
       open
       size="sm"
       onClose={onClose}
-      title={`Thu nợ: ${customer.name}`}
+      title={t('Thu nợ: {name}', { name: customer.name })}
       footer={
         <Button onClick={() => void submit()} loading={busy} disabled={!amount || amount > customer.debtBalanceMinor}>
-          Xác nhận thu
+          {t('Xác nhận thu')}
         </Button>
       }
     >
       <div className="space-y-3">
         <div className="text-sm">
-          Đang nợ: <b className="text-red-600">{money(customer.debtBalanceMinor)}</b>
+          {t('Đang nợ:')} <b className="text-red-600">{money(customer.debtBalanceMinor)}</b>
         </div>
-        <Field label="Số tiền thu">
+        <Field label={t('Số tiền thu')}>
           <MoneyInput autoFocus value={amount} onChange={setAmount} className="h-12 text-xl" />
         </Field>
-        <Field label="Hình thức">
+        <Field label={t('Hình thức')}>
           <Select value={method} onChange={(e) => setMethod(e.target.value as any)}>
-            <option value="cash">Tiền mặt</option>
-            <option value="bank_transfer">Chuyển khoản</option>
+            <option value="cash">{t('Tiền mặt')}</option>
+            <option value="bank_transfer">{t('Chuyển khoản')}</option>
           </Select>
         </Field>
-        <Field label="Ghi chú">
+        <Field label={t('Ghi chú')}>
           <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <Checkbox checked={print} onChange={setPrint} label="In phiếu thu" />
-        <div className="text-xs text-slate-500">Cần có ca đang mở. Tiền mặt thu nợ được cộng vào két của ca.</div>
+        <Checkbox checked={print} onChange={setPrint} label={t('In phiếu thu')} />
+        <div className="text-xs text-slate-500">{t('Cần có ca đang mở. Tiền mặt thu nợ được cộng vào két của ca.')}</div>
         {err && <Alert kind="error">{err}</Alert>}
       </div>
     </Modal>

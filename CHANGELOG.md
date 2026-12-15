@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 2.0.1 — 2026-12-15 (tiếng Anh, tùy chỉnh giao diện, bán hàng nhanh hơn)
+- Giao diện điện thoại/máy tính bảng: màn dưới 1024px (kể cả máy tính bảng, điện thoại xoay ngang) dùng bố cục điện thoại; giỏ hàng dạng thẻ, thanh tổng tiền + Thanh toán dính đáy; hộp thoại luôn vừa màn hình, nút Lưu/Hoàn tất luôn thấy; bỏ gợi ý phím tắt trên điện thoại.
+- Sửa lỗi thỉnh thoảng báo "Đơn đã thay đổi ở nơi khác" khi bấm Hoàn tất (bản đơn cũ ghi đè bản mới). Khi đơn bị máy khác sửa lúc đang thanh toán: tự cập nhật tổng tiền, bấm Hoàn tất lại là bán được.
+- Sửa lỗi `crypto.randomUUID is not a function` khi mở bằng `http://` qua IP mạng LAN.
+- Ngôn ngữ giao diện **Tiếng Việt / English** (mặc định Tiếng Việt), chọn bằng nút cờ ở góc trên bên phải (cả trang đăng nhập), lưu theo từng máy. Bản dịch viết sẵn trong mã nguồn (`packages/shared/src/i18n`), không gọi dịch vụ ngoài. Thông báo lỗi, file Excel/CSV xuất ra, mẫu nhập sản phẩm (nhận cả tiêu đề cột tiếng Việt lẫn tiếng Anh), trang in tem và hóa đơn theo ngôn ngữ đang chọn; dữ liệu cửa hàng (tên hàng, tên khách…) giữ nguyên.
+- Cài đặt > **Giao diện**: chọn màu chủ đạo (8 màu), **màu nền menu** (7 màu: than đen, theo màu chủ đạo, xanh đêm, tím than, xanh rêu, nâu cà phê, đỏ đô), công tắc **Chế độ tối** và **Giao diện ngang** (mặc định bật: menu là thanh ngang trên cùng với các nhóm thả xuống, trên máy tính; tắt đi để về cột menu bên trái); áp dụng ngay, lưu riêng trên từng máy. Hóa đơn in ra vẫn nền trắng. Nút chọn ngôn ngữ có cờ đặt ở góc trên bên phải.
+- Màn bán hàng: chọn khách ngay trong thẻ khách hàng (bấm hoặc F4, gõ tên/số điện thoại/mã, ↑↓ Enter), thêm khách mới ngay tại chỗ, nút × để về khách lẻ; không còn hộp thoại chọn khách. Gõ nhanh số điện thoại không bị hiểu nhầm là quét mã vạch.
+- Launcher: thêm mục khay **Mở bằng trình duyệt** và **Sao chép địa chỉ**.
+
 ## 2.0.0 — 2026-12-15 (chế độ máy chủ + giao diện điện thoại)
 - Chế độ máy chủ (`POS_MODE=server`): cài lên VPS bằng Docker + Caddy (HTTPS tự động), truy cập qua Internet bằng trình duyệt. Script cài một lệnh `deploy/install.sh`; image `ghcr.io/sondv18/pos_holoai`.
 - Bảo mật khi mở ra Internet: tên miền được phép, cookie Secure + HSTS, mã khởi tạo cửa hàng lần đầu, khóa tạm đăng nhập sai theo IP, nhật ký đăng nhập thành công/thất bại kèm IP, tắt API launcher.

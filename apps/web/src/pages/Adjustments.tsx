@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { api, errMsg } from '../lib/api.ts';
 import { dt, money, qty } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
+import { t } from '../lib/i18n.ts';
 import { ProductSearch } from '../components/ProductSearch.tsx';
 import { Alert, Button, Field, Modal, PageHeader, QtyInput, Select, Table, Textarea, cx } from '../components/ui.tsx';
 
@@ -17,28 +18,28 @@ export default function Adjustments() {
   return (
     <div>
       <PageHeader
-        title="Xuất hủy / điều chỉnh kho"
+        title={t('Xuất hủy / điều chỉnh kho')}
         actions={
           can('inventory.adjust') && (
             <Button onClick={() => setOpen(true)}>
-              <Plus size={16} /> Tạo phiếu
+              <Plus size={16} /> {t('Tạo phiếu')}
             </Button>
           )
         }
       >
-        Ghi nhận hàng hỏng, mất, dùng nội bộ. Để sửa lệch tồn diện rộng, dùng Kiểm kê.
+        {t('Ghi nhận hàng hỏng, mất, dùng nội bộ. Để sửa lệch tồn diện rộng, dùng Kiểm kê.')}
       </PageHeader>
       <Table
         rows={list.data ?? []}
         rowKey={(r) => r.id}
         columns={[
-          { key: 'n', header: 'Số phiếu', render: (r) => <span className="font-mono">{r.adjNo}</span> },
-          { key: 't', header: 'Thời gian', render: (r) => dt(r.confirmedAt) },
-          { key: 'r', header: 'Lý do', render: (r) => REASON_LABEL[r.reason] ?? r.reason },
-          { key: 's', header: 'Nội dung', render: (r) => <span className="text-xs">{r.summary}</span> },
-          { key: 'v', header: 'Giá trị (vốn)', align: 'right', render: (r) => money(r.valueMinor) },
-          { key: 'u', header: 'Người tạo', render: (r) => r.createdBy },
-          { key: 'no', header: 'Ghi chú', render: (r) => r.note ?? '' },
+          { key: 'n', header: t('Số phiếu'), render: (r) => <span className="font-mono">{r.adjNo}</span> },
+          { key: 't', header: t('Thời gian'), render: (r) => dt(r.confirmedAt) },
+          { key: 'r', header: t('Lý do'), render: (r) => (REASON_LABEL[r.reason] ? t(REASON_LABEL[r.reason]!) : r.reason) },
+          { key: 's', header: t('Nội dung'), render: (r) => <span className="text-xs">{r.summary}</span> },
+          { key: 'v', header: t('Giá trị (vốn)'), align: 'right', render: (r) => money(r.valueMinor) },
+          { key: 'u', header: t('Người tạo'), render: (r) => r.createdBy },
+          { key: 'no', header: t('Ghi chú'), render: (r) => r.note ?? '' },
         ]}
       />
       {open && <AdjustmentForm onClose={() => setOpen(false)} />}
@@ -55,11 +56,11 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setErr(null);
-    if (!items.length || items.some((i) => !i.qty)) return setErr('Nhập số lượng cho mọi dòng');
+    if (!items.length || items.some((i) => !i.qty)) return setErr(t('Nhập số lượng cho mọi dòng'));
     setBusy(true);
     try {
       const r = await api.post<any>('/inventory/adjustments', { reason, note: note || null, items: items.map((i) => ({ variantId: i.variantId, qtyDeltaMilli: i.sign * i.qty! })) });
-      toast(`Đã tạo phiếu ${r.adjNo}`);
+      toast(t('Đã tạo phiếu {no}', { no: r.adjNo }));
       void qc.invalidateQueries({ queryKey: ['adjustments'] });
       void qc.invalidateQueries({ queryKey: ['balances'] });
       onClose();
@@ -74,25 +75,25 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
       open
       size="lg"
       onClose={onClose}
-      title="Phiếu xuất hủy / điều chỉnh"
+      title={t('Phiếu xuất hủy / điều chỉnh')}
       footer={
         <Button onClick={() => void save()} loading={busy}>
-          Xác nhận
+          {t('Xác nhận')}
         </Button>
       }
     >
       <div className="space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Lý do">
+          <Field label={t('Lý do')}>
             <Select value={reason} onChange={(e) => setReason(e.target.value)}>
               {Object.entries(REASON_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {t(v)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Ghi chú">
+          <Field label={t('Ghi chú')}>
             <Textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
@@ -103,10 +104,10 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-slate-500">
             <tr>
-              <th>Sản phẩm</th>
-              <th className="text-right">Tồn</th>
-              <th className="w-32">Hướng</th>
-              <th className="w-32">Số lượng</th>
+              <th>{t('Sản phẩm')}</th>
+              <th className="text-right">{t('Tồn')}</th>
+              <th className="w-32">{t('Hướng')}</th>
+              <th className="w-32">{t('Số lượng')}</th>
               <th className="w-8" />
             </tr>
           </thead>
@@ -119,8 +120,8 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
                 </td>
                 <td className="pl-2">
                   <Select className={cx('h-8', it.sign < 0 ? 'text-red-600' : 'text-emerald-600')} value={it.sign} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, sign: Number(e.target.value) as 1 | -1 } : x)))}>
-                    <option value={-1}>Giảm (xuất)</option>
-                    <option value={1}>Tăng</option>
+                    <option value={-1}>{t('Giảm (xuất)')}</option>
+                    <option value={1}>{t('Tăng')}</option>
                   </Select>
                 </td>
                 <td className="pl-2">

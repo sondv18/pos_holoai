@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("POS HoloAI")]
 [assembly: AssemblyDescription("Phan mem ban hang cuc bo - GPL-3.0-or-later")]
 [assembly: AssemblyCopyright("POS HoloAI contributors - GPL-3.0-or-later")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.0.1.0")]
+[assembly: AssemblyFileVersion("2.0.1.0")]
 
 namespace PosHoloAI
 {
@@ -186,6 +186,9 @@ namespace PosHoloAI
             tray.Visible = true;
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("Mở màn hình bán hàng", null, delegate { OpenPos(); });
+            menu.Items.Add("Mở bằng trình duyệt", null, delegate { OpenInBrowser(); });
+            menu.Items.Add("Sao chép địa chỉ", null, delegate { CopyAddress(); });
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Sao lưu ngay", null, delegate { BackupNow(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Mở thư mục dữ liệu", null, delegate { Process.Start("explorer.exe", "\"" + paths.DataDir + "\""); });
@@ -402,6 +405,50 @@ namespace PosHoloAI
             catch (Exception ex)
             {
                 MessageBox.Show("Không mở được trình duyệt: " + ex.Message, "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private string Address()
+        {
+            return "http://127.0.0.1:" + port + "/";
+        }
+
+        // Mở POS trong trình duyệt mặc định (Chrome, Edge…) thay vì cửa sổ ứng dụng.
+        // Chỉ dùng được trên chính máy này: máy chủ chỉ nhận kết nối từ 127.0.0.1.
+        private void OpenInBrowser()
+        {
+            if (port <= 0)
+            {
+                tray.ShowBalloonTip(2000, "POS HoloAI", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
+                return;
+            }
+            try
+            {
+                ProcessStartInfo si = new ProcessStartInfo(Address());
+                si.UseShellExecute = true;
+                Process.Start(si);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không mở được trình duyệt: " + ex.Message + "\nHãy mở trình duyệt và gõ địa chỉ:\n" + Address(), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void CopyAddress()
+        {
+            if (port <= 0)
+            {
+                tray.ShowBalloonTip(2000, "POS HoloAI", "Đang khởi động, vui lòng chờ…", ToolTipIcon.Info);
+                return;
+            }
+            try
+            {
+                Clipboard.SetText(Address());
+                tray.ShowBalloonTip(3000, "POS HoloAI", "Đã sao chép " + Address() + "\nDán vào thanh địa chỉ của trình duyệt trên máy này.", ToolTipIcon.Info);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không sao chép được: " + ex.Message + "\nĐịa chỉ: " + Address(), "POS HoloAI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
