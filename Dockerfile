@@ -3,7 +3,8 @@
 # Build:  docker build -t pos-holoai .
 FROM node:26-bookworm-slim AS build
 WORKDIR /src
-RUN corepack enable
+# Node 25+ không còn corepack: cài pnpm đúng phiên bản trong package.json
+RUN npm install -g pnpm@10.34.10
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
