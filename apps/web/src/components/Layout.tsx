@@ -346,7 +346,10 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </header>
         )}
-        <main className={cx('min-h-0 flex-1 overflow-y-auto', !pos && 'p-3 lg:p-6')}>{children}</main>
+        <main className={cx('min-h-0 flex-1 overflow-y-auto', !pos && 'p-3 lg:p-6')}>
+          {children}
+          {!pos && <AppVersion />}
+        </main>
         {!pos && (
           <nav className="no-print flex shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
             {tabs.map((i) => (
@@ -364,4 +367,11 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+declare const __APP_VERSION__: string;
+
+/** Tên + số phiên bản ở cuối mỗi trang (không in ra giấy). */
+function AppVersion() {
+  return <div className="no-print mt-8 pb-1 text-center text-xs text-slate-400">HOLO POS · {t('Phiên bản')} {__APP_VERSION__}</div>;
 }

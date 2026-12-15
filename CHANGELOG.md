@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 2.0.2 — 2026-12-15 (đổi tên HOLO POS, hiện số phiên bản)
+- Đổi tên hiển thị POS HoloAI thành HOLO POS; giữ tên kỹ thuật (PosHoloAI.exe, thư mục dữ liệu, registry). Bộ cài xóa lối tắt tên cũ, nhận ra bản cũ đang chạy.
+- Số phiên bản ở cuối mỗi trang (trừ màn bán hàng).
+- Đóng gói (scripts/package.mjs) chỉ xóa sản phẩm đóng gói cũ, giữ các thư mục khác trong release/.
+
 ## 2.0.1 — 2026-12-15 (tiếng Anh, tùy chỉnh giao diện, bán hàng nhanh hơn)
 - Giao diện điện thoại/máy tính bảng: màn dưới 1024px (kể cả máy tính bảng, điện thoại xoay ngang) dùng bố cục điện thoại; giỏ hàng dạng thẻ, thanh tổng tiền + Thanh toán dính đáy; hộp thoại luôn vừa màn hình, nút Lưu/Hoàn tất luôn thấy; bỏ gợi ý phím tắt trên điện thoại.
 - Sửa lỗi thỉnh thoảng báo "Đơn đã thay đổi ở nơi khác" khi bấm Hoàn tất (bản đơn cũ ghi đè bản mới). Khi đơn bị máy khác sửa lúc đang thanh toán: tự cập nhật tổng tiền, bấm Hoàn tất lại là bán được.

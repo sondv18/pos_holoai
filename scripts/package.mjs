@@ -32,7 +32,11 @@ console.log('> Kiểm tra giấy phép bên thứ ba');
 execSync(`node "${path.join(root, 'scripts/check-licenses.mjs')}" --out "${path.join(root, 'apps/server/dist/THIRD_PARTY_LICENSES.txt')}"`, { stdio: 'inherit', cwd: root });
 
 console.log('> Ghép thư mục ứng dụng');
-fs.rmSync(rel, { recursive: true, force: true });
+// Chỉ xóa sản phẩm đóng gói cũ; giữ các thứ khác trong release/ (vd. release/video)
+fs.mkdirSync(rel, { recursive: true });
+fs.rmSync(app, { recursive: true, force: true });
+fs.rmSync(path.join(rel, 'portable'), { recursive: true, force: true });
+for (const f of fs.readdirSync(rel)) if (/^PosHoloAI-.*-(portable\.zip|Setup\.exe)$/.test(f)) fs.rmSync(path.join(rel, f), { force: true });
 fs.mkdirSync(path.join(app, 'runtime'), { recursive: true });
 fs.mkdirSync(path.join(app, 'server'), { recursive: true });
 fs.copyFileSync(path.join(root, 'launcher/bin/PosHoloAI.exe'), path.join(app, 'PosHoloAI.exe'));
