@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 1.0.0 — 2026-12-15 (bản ổn định: chạy trên một máy)
+- Đóng gói bản 0.1.0 thành bản ổn định 1.x. Dòng 1.x chỉ sửa lỗi, phát triển tiếp trên nhánh `release/1.x`.
+- CI tự tạo GitHub Release (bộ cài + bản portable) khi đẩy tag `v*`.
+
 ## 0.1.0 — 2026-12-14 (bản đầu tiên)
 - Bán hàng nhiều đơn tạm, quét mã vạch, tìm không dấu, phím tắt, đơn vị quy đổi, bán số lẻ.
 - Thanh toán tiền mặt/chuyển khoản VietQR/thẻ/kết hợp/ghi nợ; ca làm việc bắt buộc.
