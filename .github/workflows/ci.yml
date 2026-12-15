@@ -5,7 +5,7 @@ on:
     tags: ['v*']
   pull_request:
 permissions:
-  contents: read
+  contents: write  # để tạo GitHub Release khi đẩy tag v*
 jobs:
   build:
     runs-on: windows-latest
@@ -32,3 +32,13 @@ jobs:
           path: |
             release/*.zip
             release/*.exe
+      - name: Tạo GitHub Release (chỉ khi đẩy tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: POS HoloAI ${{ github.ref_name }}
+          body_path: docs/release-notes/${{ github.ref_name }}.md
+          files: |
+            release/*.zip
+            release/*.exe
+          fail_on_unmatched_files: true
