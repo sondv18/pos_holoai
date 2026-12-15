@@ -19,6 +19,8 @@ export const SetupInput = z.object({
   adminPassword: z.string().min(8).max(128),
   adminPin: z.string().regex(/^\d{4,6}$/),
   sampleData: z.boolean().default(false),
+  /** Chỉ chế độ máy chủ: mã khởi tạo in ra trong nhật ký máy chủ lần chạy đầu. */
+  setupToken: z.string().trim().max(64).optional(),
 });
 export type SetupInput = z.infer<typeof SetupInput>;
 

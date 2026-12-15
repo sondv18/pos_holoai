@@ -3,12 +3,20 @@
 //   POS_DATA_DIR  thư mục dữ liệu (mặc định %LOCALAPPDATA%\PosHoloAI\data)
 //   POS_PORT      cổng (mặc định 47820; bận thì tự tìm cổng kế tiếp)
 //   POS_WEB_DIR   thư mục giao diện đã build
+// Chế độ máy chủ (cài trên VPS, nhân viên truy cập qua Internet bằng trình duyệt):
+//   POS_MODE=server
+//   POS_PUBLIC_HOSTS         tên miền truy cập, cách nhau dấu phẩy (bắt buộc), vd. pos.cuahang.vn
+//   POS_HOST                 địa chỉ lắng nghe (mặc định 0.0.0.0)
+//   POS_SECURE_COOKIE        1 (mặc định) = cookie chỉ qua HTTPS; 0 khi thử trong mạng LAN bằng http
+//   POS_TRUST_PROXY          IP/dải proxy tin cậy để lấy IP thật (mặc định loopback,uniquelocal)
+//   POS_SETUP_TOKEN          mã khởi tạo lần đầu (bỏ trống: tự sinh, ghi vào nhật ký + file setup-token.txt)
+//   POS_EXTERNAL_BACKUP_DIR  thư mục sao lưu ngoài cố định (vd. ổ gắn từ Google Drive bằng rclone)
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { Db } from './db/database.ts';
-import { AppContext } from './core/context.ts';
+import { AppContext, type ServerOptions } from './core/context.ts';
 import { randomToken } from './core/ids.ts';
 import { buildApp } from './http/app.ts';
 import { isSetupDone } from './application/auth.ts';
@@ -31,6 +39,34 @@ async function portFree(port: number): Promise<boolean> {
     s.once('listening', () => s.close(() => resolve(true)));
     s.listen(port, '127.0.0.1');
   });
+}
+
+function serverOptions(dataDir: string): ServerOptions | null {
+  if ((process.env.POS_MODE ?? '').toLowerCase() !== 'server') return null;
+  const allowedHosts = (process.env.POS_PUBLIC_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[:/].*$/, ''))
+    .filter(Boolean);
+  if (!allowedHosts.length) {
+    console.error('POS_MODE=server cần POS_PUBLIC_HOSTS (tên miền truy cập), vd. POS_PUBLIC_HOSTS=pos.cuahang.vn');
+    process.exit(2);
+  }
+  const tokenFile = path.join(dataDir, 'setup-token.txt');
+  let setupToken = (process.env.POS_SETUP_TOKEN ?? '').trim();
+  if (!setupToken) {
+    try {
+      setupToken = fs.readFileSync(tokenFile, 'utf8').trim();
+    } catch {
+      setupToken = randomToken(9);
+      fs.writeFileSync(tokenFile, setupToken, { mode: 0o600 });
+    }
+  }
+  return {
+    allowedHosts,
+    secureCookie: process.env.POS_SECURE_COOKIE !== '0',
+    setupToken,
+    externalBackupDir: process.env.POS_EXTERNAL_BACKUP_DIR ? path.resolve(process.env.POS_EXTERNAL_BACKUP_DIR) : null,
+  };
 }
 
 async function main(): Promise<void> {
@@ -68,8 +104,10 @@ async function main(): Promise<void> {
     const n = db0.get<{ c: number }>('SELECT COUNT(*) AS c FROM schema_migrations')!.c;
     return n;
   })();
-  const launcherToken = randomToken();
-  const ctx = new AppContext(db0, { dataDir, version: VERSION, webDir, launcherToken });
+  const server = serverOptions(dataDir);
+  // Chế độ máy chủ không có launcher: tắt hẳn các API /launcher/*.
+  const launcherToken = server ? null : randomToken();
+  const ctx = new AppContext(db0, { dataDir, version: VERSION, webDir, launcherToken, server });
   if (!isNew && pending > 0 && isSetupDone(ctx)) {
     const { MIGRATIONS } = await import('./db/migrations.ts');
     if (pending < MIGRATIONS.length) {
@@ -81,18 +119,27 @@ async function main(): Promise<void> {
   if (isSetupDone(ctx)) ctx.setMeta('last_integrity_check', JSON.stringify({ at: Date.now(), kind: 'quick', result: quick }));
 
   let port = Number(process.env.POS_PORT ?? 47820);
-  for (let i = 0; i < 20 && !(await portFree(port)); i++) port++;
+  // Máy chủ: cổng cố định (proxy trỏ vào đó). Một máy: cổng bận thì tìm cổng kế tiếp.
+  if (!server) for (let i = 0; i < 20 && !(await portFree(port)); i++) port++;
+  const host = server ? (process.env.POS_HOST ?? '0.0.0.0') : '127.0.0.1';
 
-  const app = await buildApp(ctx, { logger: { file: logFile }, port });
+  const app = await buildApp(ctx, { logger: { file: logFile }, port, trustProxy: server ? (process.env.POS_TRUST_PROXY ?? 'loopback,uniquelocal') : false });
   if (applied.length) app.log.info({ applied }, 'migrations applied');
   if (quick !== 'ok') app.log.error({ quick }, 'integrity quick_check failed');
 
-  await app.listen({ host: '127.0.0.1', port });
+  await app.listen({ host, port });
   fs.writeFileSync(lockFile, JSON.stringify({ pid: process.pid, port }));
-  fs.writeFileSync(path.join(dataDir, 'launcher.token'), launcherToken, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'server.port'), String(port));
-  writeLauncherConfig(ctx);
-  console.log(`POS HoloAI ${VERSION} đang chạy tại http://127.0.0.1:${port} (dữ liệu: ${dataDir})`);
+  if (launcherToken) {
+    fs.writeFileSync(path.join(dataDir, 'launcher.token'), launcherToken, { mode: 0o600 });
+    writeLauncherConfig(ctx);
+  }
+  if (server) {
+    console.log(`POS HoloAI ${VERSION} (chế độ máy chủ) lắng nghe ${host}:${port}, tên miền: ${server.allowedHosts.join(', ')} (dữ liệu: ${dataDir})`);
+    if (!isSetupDone(ctx)) console.log(`>>> Mã khởi tạo cửa hàng lần đầu: ${server.setupToken}`);
+  } else {
+    console.log(`POS HoloAI ${VERSION} đang chạy tại http://127.0.0.1:${port} (dữ liệu: ${dataDir})`);
+  }
 
   // Tác vụ định kỳ: sao lưu hằng ngày, kiểm tra toàn vẹn hằng tuần
   const timer = setInterval(() => {

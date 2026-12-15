@@ -6,7 +6,7 @@ import { Printer, Trash2 } from 'lucide-react';
 import { barcodeSvg, type ProductDto } from '@pos/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { money } from '../lib/format.ts';
-import { toast } from '../lib/store.ts';
+import { toast, useApp } from '../lib/store.ts';
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select } from '../components/ui.tsx';
 
 interface Row {
@@ -62,8 +62,14 @@ export default function Labels() {
         priceLevel: 'retail',
         showStoreName: showStore,
       });
-      await api.post('/system/open-external', { path: job.path });
-      toast('Đã mở trang in tem trong trình duyệt mặc định');
+      if (useApp.getState().mode === 'server') {
+        // Máy chủ: mở tab mới ngay trên trình duyệt đang dùng (máy in tem cắm ở máy này).
+        window.open(job.path, '_blank', 'noopener');
+        toast('Đã mở trang in tem trong tab mới');
+      } else {
+        await api.post('/system/open-external', { path: job.path });
+        toast('Đã mở trang in tem trong trình duyệt mặc định');
+      }
     } catch (e) {
       toast(errMsg(e), 'error');
     } finally {

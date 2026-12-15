@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import {
@@ -36,7 +37,8 @@ import {
 } from '@pos/shared';
 import type { Actor, AppContext } from '../core/context.ts';
 import { requirePerm } from '../core/context.ts';
-import { AppError, badRequest } from '../core/errors.ts';
+import { AppError, badRequest, forbidden } from '../core/errors.ts';
+import { safeEqual } from '../core/security.ts';
 import { SESSION_COOKIE } from './app.ts';
 import * as auth from '../application/auth.ts';
 import * as catalog from '../application/catalog.ts';
@@ -91,11 +93,20 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     schema: ctx.db.schemaVersion(),
     clockWarning: auth.isSetupDone(ctx) ? ctx.clockWarning() : null,
   }));
-  app.get(`${base}/setup/status`, async () => ({ setup: auth.isSetupDone(ctx), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+  app.get(`${base}/setup/status`, async () => ({
+    setup: auth.isSetupDone(ctx),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    mode: ctx.isServer ? 'server' : 'desktop',
+    needSetupToken: ctx.isServer && !auth.isSetupDone(ctx),
+  }));
   app.post(`${base}/setup`, async (req) => {
     const input = SetupInput.parse(req.body);
+    if (ctx.opts.server && !auth.isSetupDone(ctx) && !safeEqual(input.setupToken ?? '', ctx.opts.server.setupToken)) {
+      throw new AppError(403, 'BAD_SETUP_TOKEN', 'Mã khởi tạo không đúng. Xem mã trong nhật ký máy chủ (docker compose logs pos).');
+    }
     auth.runSetup(ctx, input);
     writeLauncherConfig(ctx);
+    if (ctx.opts.server) fs.rmSync(path.join(ctx.opts.dataDir, 'setup-token.txt'), { force: true });
     return { ok: true };
   });
 
@@ -103,12 +114,12 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     auth.requireSetup(ctx);
     const input = LoginInput.parse(req.body);
     const r = auth.login(ctx, input.username, input.password, req.ip);
-    reply.setCookie(SESSION_COOKIE, r.token, { httpOnly: true, sameSite: 'strict', path: '/', secure: false });
+    reply.setCookie(SESSION_COOKIE, r.token, { httpOnly: true, sameSite: 'strict', path: '/', secure: !!ctx.opts.server?.secureCookie });
     return { ok: true };
   });
   app.post(`${base}/auth/logout`, async (req, reply) => {
     auth.logout(ctx, A(req));
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    reply.clearCookie(SESSION_COOKIE, { path: '/', secure: !!ctx.opts.server?.secureCookie });
     return { ok: true };
   });
   app.get(`${base}/auth/me`, async (req) => {
@@ -607,6 +618,7 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     clockWarning: ctx.clockWarning(),
     integrity: ctx.getMeta('last_integrity_check'),
     platform: process.platform,
+    mode: ctx.isServer ? 'server' : 'desktop',
   }));
   app.get(`${base}/system/update-check`, async () => checkForUpdate(ctx));
   app.get(`${base}/system/diagnostics`, async (req, reply) => {
@@ -614,6 +626,8 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     return send(reply, JSON.stringify(diagnostics(ctx), null, 2), 'chan-doan-pos-holoai.json', 'application/json');
   });
   app.post(`${base}/system/open-external`, async (req) => {
+    // Mở trình duyệt TRÊN MÁY CHẠY SERVER: chỉ có nghĩa khi chạy trên một máy.
+    if (ctx.isServer) throw forbidden('Chức năng này chỉ dùng khi chạy trên một máy');
     const b = z.object({ path: z.string().regex(/^\/[\w\-/?=&.%]*$/) }).parse(req.body);
     const url = `http://127.0.0.1:${opts.port}${b.path}`;
     if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '""', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();

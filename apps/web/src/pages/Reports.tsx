@@ -67,7 +67,7 @@ export default function Reports() {
         </div>
       )}
       {kind === 'revenue' && s && (
-        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-4">
           <Stat label="Doanh thu thuần" value={money(s.netMinor)} sub={`${s.orders} đơn · gộp ${money(s.grossMinor)} · giảm ${money(s.discountMinor)}`} />
           <Stat label="Lãi gộp" value={money(s.grossProfitMinor)} sub={`Giá vốn ${money(s.cogsMinor)}`} tone="green" />
           <Stat label="Bán ghi nợ" value={money(s.debtSoldMinor)} sub={Object.entries(s.byPayment as Record<string, number>).map(([k, v]) => `${METHOD_LABEL[k] ?? k} ${money(v)}`).join(' · ')} />

@@ -48,3 +48,10 @@ export class RateLimiter {
     this.fails.delete(key);
   }
 }
+
+/** So sánh chuỗi bí mật không lộ thời gian (mã khởi tạo, token). */
+export function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}

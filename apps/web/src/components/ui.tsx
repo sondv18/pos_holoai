@@ -156,7 +156,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', clo
   if (!open) return null;
   const w = size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-3xl' : size === 'xl' ? 'max-w-5xl' : 'max-w-lg';
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-[6vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-2 pt-[3vh] md:p-4 md:pt-[6vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={cx('w-full rounded-xl bg-white shadow-xl', w)} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -164,7 +164,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', clo
             <X size={18} />
           </button>
         </div>
-        <div className="max-h-[75vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="max-h-[80vh] overflow-y-auto px-4 py-4 md:max-h-[75vh] md:px-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</div>}
       </div>
     </div>
@@ -216,8 +216,31 @@ export interface Column<T> {
   align?: 'left' | 'right' | 'center';
 }
 export function Table<T>({ rows, columns, onRow, empty = 'Chưa có dữ liệu', rowKey }: { rows: T[]; columns: Column<T>[]; onRow?: (r: T) => void; empty?: ReactNode; rowKey: (r: T) => string }) {
+  const [first, ...rest] = columns;
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <>
+      {/* Điện thoại: mỗi dòng một thẻ (cột đầu làm tiêu đề, các cột còn lại dạng nhãn: giá trị) */}
+      <div className="space-y-2 md:hidden">
+        {rows.length === 0 && <div className="rounded-xl border border-slate-200 bg-white px-3 py-8 text-center text-sm text-slate-400">{empty}</div>}
+        {rows.map((r) => (
+          <div key={rowKey(r)} className={cx('rounded-xl border border-slate-200 bg-white p-3 text-sm', onRow && 'cursor-pointer active:bg-brand-50')} onClick={onRow ? () => onRow(r) : undefined}>
+            {first && <div className="mb-1 font-semibold">{first.render(r)}</div>}
+            {rest.map((c) =>
+              c.header ? (
+                <div key={c.key} className="flex items-start justify-between gap-3 py-0.5">
+                  <span className="shrink-0 text-xs text-slate-500">{c.header}</span>
+                  <span className={cx('min-w-0 text-right', c.align === 'right' && 'tabular')}>{c.render(r)}</span>
+                </div>
+              ) : (
+                <div key={c.key} className="mt-1 flex justify-end">
+                  {c.render(r)}
+                </div>
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+    <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
           <tr>
@@ -248,14 +271,15 @@ export function Table<T>({ rows, columns, onRow, empty = 'Chưa có dữ liệu'
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'red' | 'green' }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className={cx('mt-1 text-2xl font-bold tabular', tone === 'red' && 'text-red-600', tone === 'green' && 'text-emerald-600')}>{value}</div>
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 md:p-4">
+      <div className="text-xs text-slate-500 md:text-sm">{label}</div>
+      <div className={cx('mt-1 truncate text-lg font-bold tabular md:text-2xl', tone === 'red' && 'text-red-600', tone === 'green' && 'text-emerald-600')}>{value}</div>
       {sub && <div className="mt-1 text-xs text-slate-500">{sub}</div>}
     </div>
   );

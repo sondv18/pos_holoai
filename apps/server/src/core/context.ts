@@ -21,6 +21,19 @@ export interface AppOptions {
   webDir?: string | null;
   now?: () => number;
   launcherToken?: string | null;
+  /** Chế độ máy chủ (cài trên VPS, truy cập qua Internet). null/undefined = chạy trên một máy. */
+  server?: ServerOptions | null;
+}
+
+export interface ServerOptions {
+  /** Tên miền được phép (Host/Origin), vd. ['pos.cuahang.vn']. localhost luôn được phép (healthcheck). */
+  allowedHosts: string[];
+  /** Cookie chỉ gửi qua HTTPS. */
+  secureCookie: boolean;
+  /** Mã một lần để khởi tạo cửa hàng lần đầu (chống người lạ chiếm máy chủ mới cài). */
+  setupToken: string;
+  /** Thư mục sao lưu ngoài cố định do quản trị máy chủ gắn vào (vd. ổ mạng); UI không đổi được. */
+  externalBackupDir: string | null;
 }
 
 interface ApprovalGrant {
@@ -36,6 +49,8 @@ export class AppContext {
   readonly approvals = new Map<string, ApprovalGrant>();
   readonly loginLimiter = new RateLimiter(5, 30_000);
   readonly pinLimiter = new RateLimiter(5, 60_000);
+  /** Giới hạn theo IP (mọi tên đăng nhập): chặn dò nhiều tài khoản từ một nguồn. */
+  readonly ipLimiter = new RateLimiter(20, 60_000);
   private storeCache: { id: string; timezone: string; name: string } | null = null;
 
   constructor(
@@ -43,6 +58,10 @@ export class AppContext {
     readonly opts: AppOptions,
   ) {
     this._db = db;
+  }
+
+  get isServer(): boolean {
+    return !!this.opts.server;
   }
 
   get db(): Db {

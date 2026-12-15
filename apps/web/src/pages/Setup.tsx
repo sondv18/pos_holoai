@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SetupInput } from '@pos/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { Alert, Button, Checkbox, Field, Input } from '../components/ui.tsx';
+import { useApp } from '../lib/store.ts';
 
 export function SetupPage({ onDone }: { onDone: () => void }) {
   const [f, setF] = useState({
@@ -15,7 +16,9 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
     adminPassword2: '',
     adminPin: '',
     sampleData: true,
+    setupToken: '',
   });
+  const server = useApp((s) => s.mode) === 'server';
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -24,7 +27,8 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     setErr(null);
     if (f.adminPassword !== f.adminPassword2) return setErr('Hai lần nhập mật khẩu không khớp');
-    const { adminPassword2: _p, ...payload } = f;
+    const { adminPassword2: _p, setupToken, ...rest } = f;
+    const payload = server ? { ...rest, setupToken: setupToken.trim() } : rest;
     void _p;
     const parsed = SetupInput.safeParse(payload);
     if (!parsed.success) {
@@ -51,9 +55,18 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex min-h-full items-center justify-center bg-slate-100 p-4">
-      <form onSubmit={submit} className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-lg">
+      <form onSubmit={submit} className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-lg md:p-8">
         <h1 className="text-2xl font-bold">Chào mừng đến với POS HoloAI</h1>
-        <p className="mb-6 text-slate-500">Thiết lập cửa hàng lần đầu. Mọi dữ liệu chỉ lưu trên máy tính này.</p>
+        <p className="mb-6 text-slate-500">
+          {server ? 'Thiết lập cửa hàng lần đầu trên máy chủ.' : 'Thiết lập cửa hàng lần đầu. Mọi dữ liệu chỉ lưu trên máy tính này.'}
+        </p>
+        {server && (
+          <div className="mb-6">
+            <Field label="Mã khởi tạo *" hint="Mã in ra trong nhật ký máy chủ khi chạy lần đầu (lệnh: docker compose logs pos). Chống người lạ chiếm cửa hàng mới cài.">
+              <Input value={f.setupToken} onChange={set('setupToken')} autoComplete="off" />
+            </Field>
+          </div>
+        )}
         <h2 className="mb-2 font-semibold text-brand-700">1. Thông tin cửa hàng</h2>
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           <Field label="Tên cửa hàng *" className="sm:col-span-2">

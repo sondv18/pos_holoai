@@ -1,9 +1,9 @@
 {
   "name": "pos-holoai",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "POS HoloAI - phần mềm bán hàng offline cho cửa hàng nhỏ, chạy trên 1 máy Windows",
+  "description": "POS HoloAI - phần mềm bán hàng cho cửa hàng nhỏ: chạy trên 1 máy Windows hoặc trên máy chủ (VPS)",
   "license": "GPL-3.0-or-later",
   "packageManager": "pnpm@10.34.10",
   "engines": {

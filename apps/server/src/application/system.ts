@@ -10,6 +10,7 @@ export const UPDATE_REPO = process.env.POS_UPDATE_REPO ?? 'sondv18/pos_holoai';
 
 /** Ghi cấu hình cho launcher (đọc trước khi mở cửa sổ Edge). */
 export function writeLauncherConfig(ctx: AppContext): void {
+  if (ctx.opts.server) return; // máy chủ không có launcher
   const kiosk = isSetupDone(ctx) ? ctx.getSetting<boolean>('kioskPrinting', true) : true;
   try {
     fs.writeFileSync(path.join(ctx.opts.dataDir, 'launcher.json'), JSON.stringify({ kioskPrinting: kiosk }));

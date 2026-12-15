@@ -1,0 +1,5 @@
+# Caddy tự xin chứng chỉ HTTPS (Let's Encrypt) cho tên miền khai báo trong .env
+{$POS_DOMAIN} {
+	encode gzip
+	reverse_proxy pos:47820
+}

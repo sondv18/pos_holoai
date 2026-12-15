@@ -97,11 +97,14 @@ export function loadActor(ctx: AppContext, userId: string, sessionId: string): A
 export function login(ctx: AppContext, username: string, password: string, ip: string): { token: string; csrf: string; actor: Actor } {
   const key = `${username.toLowerCase()}|${ip}`;
   const now = ctx.now();
-  const wait = ctx.loginLimiter.check(key, now);
+  const ipKey = `ip|${ip}`;
+  const wait = Math.max(ctx.loginLimiter.check(key, now), ctx.ipLimiter.check(ipKey, now));
   if (wait > 0) throw new AppError(429, 'RATE_LIMITED', `Đăng nhập sai nhiều lần. Thử lại sau ${wait} giây.`);
   const u = ctx.db.get<Row>('SELECT id, password_hash, active FROM users WHERE username = ?', username);
   if (!u || !u.active || !verifySecret(password, u.password_hash)) {
     ctx.loginLimiter.fail(key, now);
+    ctx.ipLimiter.fail(ipKey, now);
+    ctx.audit(null, 'auth.login_failed', 'user', u?.id ?? null, { username: username.slice(0, 64), ip });
     throw new AppError(401, 'INVALID_LOGIN', 'Tên đăng nhập hoặc mật khẩu không đúng');
   }
   ctx.loginLimiter.success(key);
@@ -122,7 +125,7 @@ export function login(ctx: AppContext, username: string, password: string, ip: s
     );
     ctx.db.run('UPDATE users SET last_login_at = ? WHERE id = ?', now, u.id);
     const actor = loadActor(ctx, u.id, sid)!;
-    ctx.audit(actor, 'auth.login', 'user', u.id);
+    ctx.audit(actor, 'auth.login', 'user', u.id, { ip });
   });
   return { token, csrf, actor: loadActor(ctx, u.id, sid)! };
 }

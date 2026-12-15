@@ -43,7 +43,7 @@ export default function Dashboard() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-4">
             <Stat label="Doanh thu thuần hôm nay" value={money(d.today.netMinor)} sub={`${d.today.orders} đơn · giảm giá ${money(d.today.discountMinor)}`} />
             <Stat label="Lãi gộp hôm nay" value={money(d.today.grossProfitMinor)} sub={`Giá vốn ${money(d.today.cogsMinor)}`} tone="green" />
             <Stat label="Bán ghi nợ hôm nay" value={money(d.today.debtSoldMinor)} sub={`Tổng nợ khách: ${money(d.debtTotalMinor)}`} />

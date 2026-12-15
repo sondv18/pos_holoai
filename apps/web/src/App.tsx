@@ -37,13 +37,15 @@ type Boot = 'loading' | 'setup' | 'login' | 'ready' | 'offline';
 export function App() {
   const [boot, setBoot] = useState<Boot>('loading');
   const setMe = useApp((s) => s.setMe);
+  const setMode = useApp((s) => s.setMode);
   const me = useApp((s) => s.me);
   const nav = useNavigate();
   const loc = useLocation();
 
   const load = async () => {
     try {
-      const st = await api.get<{ setup: boolean }>('/setup/status');
+      const st = await api.get<{ setup: boolean; mode?: 'desktop' | 'server' }>('/setup/status');
+      setMode(st.mode ?? 'desktop');
       if (!st.setup) return setBoot('setup');
       try {
         const m = await api.get<MeDto>('/auth/me');
@@ -88,7 +90,8 @@ export function App() {
         <LoginPage
           onLogin={async () => {
             await load();
-            if (loc.pathname === '/' || loc.pathname === '/login') nav('/pos');
+            // Điện thoại (màn hẹp): ở lại Tổng quan; máy tính: vào thẳng màn bán hàng.
+            if (loc.pathname === '/' || loc.pathname === '/login') nav(window.matchMedia('(min-width: 768px)').matches ? '/pos' : '/');
           }}
         />
         <Toasts />

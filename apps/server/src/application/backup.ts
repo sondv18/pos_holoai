@@ -27,6 +27,12 @@ export interface Manifest {
   encrypted: boolean;
 }
 
+/** Thư mục sao lưu ngoài: chế độ máy chủ dùng thư mục cố định do quản trị máy chủ gắn (POS_EXTERNAL_BACKUP_DIR). */
+export function externalBackupDir(ctx: AppContext): string | null {
+  if (ctx.opts.server) return ctx.opts.server.externalBackupDir;
+  return ctx.getSetting<string | null>('backupExternalDir', null);
+}
+
 export function backupDir(ctx: AppContext): string {
   const d = path.join(ctx.opts.dataDir, 'backups');
   fs.mkdirSync(d, { recursive: true });
@@ -128,7 +134,7 @@ export async function createBackup(ctx: AppContext, reason: string, actor: Actor
       prune(dir);
       let external: string | null = null;
       let externalError: string | null = null;
-      const ext = ctx.getSetting<string | null>('backupExternalDir', null);
+      const ext = externalBackupDir(ctx);
       if (ext) {
         try {
           fs.mkdirSync(ext, { recursive: true });
@@ -180,7 +186,7 @@ export function listBackups(ctx: AppContext) {
 }
 
 export function backupStatus(ctx: AppContext) {
-  const ext = ctx.getSetting<string | null>('backupExternalDir', null);
+  const ext = externalBackupDir(ctx);
   const lastExt = Number(ctx.getMeta('last_external_backup_at') ?? 0) || null;
   const now = ctx.now();
   let sameDrive = false;

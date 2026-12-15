@@ -36,7 +36,7 @@ export function getStoreSettings(ctx: AppContext): StoreSettingsInput & { timezo
     bankAccountNo: g('bankAccountNo'),
     bankAccountName: g('bankAccountName'),
     showQrOnReceipt: g('showQrOnReceipt'),
-    backupExternalDir: g('backupExternalDir'),
+    backupExternalDir: ctx.opts.server ? ctx.opts.server.externalBackupDir : g('backupExternalDir'),
     backupPasswordEnabled: g('backupPasswordEnabled'),
     updateCheckEnabled: g('updateCheckEnabled'),
     sessionIdleHours: g('sessionIdleHours'),
@@ -48,6 +48,9 @@ export function saveStoreSettings(ctx: AppContext, actor: Actor, input: StoreSet
     ctx.db.run('UPDATE stores SET name = ?, phone = ?, address = ?, tax_code = ? WHERE id = ?', input.name, input.phone ?? null, input.address ?? null, input.taxCode ?? null, ctx.storeId());
     const { name: _n, phone: _p, address: _a, taxCode: _t, ...rest } = input;
     for (const [k, v] of Object.entries(rest)) {
+      // Chế độ máy chủ: thư mục sao lưu ngoài do quản trị máy chủ cấu hình, không cho đổi từ trình duyệt
+      // (tránh ghi file ra đường dẫn tùy ý trên máy chủ).
+      if (k === 'backupExternalDir' && ctx.opts.server) continue;
       if (v !== undefined) ctx.setSetting(k, v);
     }
     ctx.audit(actor, 'settings.update', 'store', ctx.storeId(), rest);

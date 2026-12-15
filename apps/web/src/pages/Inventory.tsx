@@ -26,7 +26,7 @@ export default function Inventory() {
           </Button>
         }
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-3 gap-2 md:gap-4">
         <Stat label="Số mặt hàng" value={list.data?.items.length ?? 0} />
         <Stat label="Giá trị tồn (giá vốn bình quân)" value={money(list.data?.totalValueMinor ?? 0)} />
         <Stat label="Hết / âm tồn" value={list.data?.items.filter((i) => i.qtyMilli <= 0).length ?? 0} tone="red" />

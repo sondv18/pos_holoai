@@ -22,7 +22,11 @@ export const SESSION_COOKIE = 'phsid';
 export interface BuildOptions {
   logger?: boolean | { file: string };
   port?: number;
+  /** Fastify trustProxy (chế độ máy chủ sau Caddy/Nginx): danh sách IP/dải tin cậy, vd. 'loopback,uniquelocal'. */
+  trustProxy?: string | boolean;
 }
+
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
 
 /** Đường dẫn API không cần đăng nhập. */
 const PUBLIC = new Set(['/api/v1/health/ready', '/api/v1/setup', '/api/v1/setup/status', '/api/v1/auth/login']);
@@ -37,7 +41,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
       : false,
     bodyLimit: 5 * 1024 * 1024,
     genReqId: () => Math.random().toString(36).slice(2, 10),
-    trustProxy: false,
+    trustProxy: opts.trustProxy ?? false,
   });
 
   await app.register(cookie);
@@ -45,11 +49,13 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   app.decorateRequest('csrf', null);
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 512 * 1024 * 1024 }, (_req, body, done) => done(null, body));
 
-  // Chống DNS rebinding: chỉ chấp nhận Host là localhost/127.0.0.1; Origin (nếu có) phải cùng host.
+  // Chống DNS rebinding: chỉ chấp nhận Host là localhost/127.0.0.1 (chế độ máy chủ: thêm các tên miền
+  // được khai báo); Origin (nếu có) phải cùng host.
+  const allowedHosts = new Set([...LOCAL_HOSTS, ...(ctx.opts.server?.allowedHosts ?? []).map((h) => h.toLowerCase())]);
   app.addHook('onRequest', async (req, reply) => {
     const host = (req.headers.host ?? '').toLowerCase();
     const hostname = host.replace(/:\d+$/, '');
-    if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) {
+    if (!allowedHosts.has(hostname)) {
       return reply.code(421).send({ code: 'BAD_HOST', message: 'Host không hợp lệ' });
     }
     const origin = req.headers.origin;
@@ -67,6 +73,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'no-referrer');
     reply.header('X-Frame-Options', 'SAMEORIGIN');
+    if (ctx.opts.server?.secureCookie) reply.header('Strict-Transport-Security', 'max-age=31536000');
     if (!req.url.startsWith('/api/')) {
       reply.header(
         'Content-Security-Policy',
@@ -135,7 +142,8 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     await app.register(fastifyStatic, { root: webDir, prefix: '/', wildcard: false, index: ['index.html'] });
     const indexHtml = fs.readFileSync(path.join(webDir, 'index.html'));
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === 'GET' && !req.url.startsWith('/api/')) {
+      // File tĩnh thiếu (vd. bản build cũ còn trong bộ nhớ đệm trình duyệt) trả 404 thay vì trang HTML.
+      if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/assets/')) {
         return reply.type('text/html; charset=utf-8').send(indexHtml);
       }
       return reply.code(404).send({ code: 'NOT_FOUND', message: 'Không tìm thấy' });

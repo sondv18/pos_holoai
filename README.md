@@ -1,6 +1,11 @@
 # POS HoloAI
 
-Phần mềm bán hàng **chạy cục bộ trên một máy Windows**, cho cửa hàng nhỏ (tạp hóa, vật tư, điện nước, phụ tùng). Không cần Internet, không cần máy chủ, dữ liệu nằm trên máy của bạn. Phần mềm tự do, giấy phép **GPL-3.0-or-later**, dùng miễn phí, phi thương mại.
+Phần mềm bán hàng cho cửa hàng nhỏ (tạp hóa, vật tư, điện nước, phụ tùng), dùng theo một trong hai cách:
+
+- **Cài trên một máy Windows** tại quầy: không cần Internet, dữ liệu nằm trên máy của bạn.
+- **Cài lên máy chủ (VPS)**: chủ và nhân viên vào bằng trình duyệt Chrome từ bất cứ đâu, kể cả điện thoại 4G.
+
+ Phần mềm tự do, giấy phép **GPL-3.0-or-later**, dùng miễn phí, phi thương mại.
 
 ## Tính năng chính
 
@@ -18,6 +23,17 @@ Phần mềm bán hàng **chạy cục bộ trên một máy Windows**, cho cử
 ## Cài đặt (người dùng)
 
 Tải tại [trang Releases](https://github.com/sondv18/pos_holoai/releases): `PosHoloAI-<phiên bản>-Setup.exe` (cài cho người dùng hiện tại, không cần quyền Administrator) hoặc bản `portable.zip` (giải nén và chạy `PosHoloAI.exe`). Yêu cầu Windows 10/11 64-bit có Microsoft Edge. Xem [hướng dẫn nhanh](docs/user-guide/HUONG-DAN-NHANH.txt).
+
+## Cài lên máy chủ (VPS, từ bản 2.0)
+
+Một lệnh trên VPS Ubuntu/Debian (Docker + HTTPS tự động):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sondv18/pos_holoai/main/deploy/install.sh -o install.sh
+sudo bash install.sh
+```
+
+Chi tiết: [Cài POS HoloAI lên máy chủ](docs/user-guide/cai-dat-may-chu-vps.md). Image: `ghcr.io/sondv18/pos_holoai`.
 
 ## Phát triển
 

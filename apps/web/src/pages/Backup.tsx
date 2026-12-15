@@ -12,6 +12,7 @@ const size = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `$
 export default function Backup() {
   const qc = useQueryClient();
   const can = useApp((s) => s.can);
+  const server = useApp((s) => s.mode) === 'server';
   const q = useQuery({ queryKey: ['backups'], queryFn: () => api.get<{ items: any[]; status: any }>('/admin/backups') });
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<any>('/settings'), enabled: can('settings.manage') });
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export default function Backup() {
       >
         Tự sao lưu mỗi ngày, khi kết ca và khi thoát ứng dụng. Giữ 14 bản gần nhất.
       </PageHeader>
-      {st?.externalWarning && <Alert kind="warn">Chưa có bản sao lưu ra thư mục ngoài (USB/ổ khác/thư mục đồng bộ đám mây) trong 7 ngày. Nếu ổ cứng hỏng, dữ liệu sẽ mất.</Alert>}
+      {st?.externalWarning && !server && <Alert kind="warn">Chưa có bản sao lưu ra thư mục ngoài (USB/ổ khác/thư mục đồng bộ đám mây) trong 7 ngày. Nếu ổ cứng hỏng, dữ liệu sẽ mất.</Alert>}
       {st?.externalSameDrive && <Alert kind="warn">Thư mục sao lưu ngoài đang nằm cùng ổ đĩa với dữ liệu — nên chọn USB hoặc ổ đĩa khác.</Alert>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Trạng thái">
@@ -83,7 +84,23 @@ export default function Backup() {
             {st?.lastExternalError && <div className="text-red-600">Lỗi gần nhất: {st.lastExternalError}</div>}
           </div>
         </Card>
-        {can('settings.manage') && (
+        {can('settings.manage') && server && (
+          <Card title="Sao lưu ra ngoài máy chủ">
+            <div className="space-y-2 text-sm">
+              {settings.data?.backupExternalDir ? (
+                <div>
+                  Thư mục sao lưu ngoài do quản trị máy chủ cấu hình: <b>{settings.data.backupExternalDir}</b>
+                </div>
+              ) : (
+                <Alert kind="warn">Chưa cấu hình thư mục sao lưu ngoài máy chủ. Nếu máy chủ hỏng, các bản sao lưu nằm trên cùng máy cũng mất theo.</Alert>
+              )}
+              <div className="text-slate-500">
+                Cách làm: đặt biến POS_EXTERNAL_BACKUP_DIR trong file cấu hình máy chủ (xem tài liệu cài VPS), hoặc định kỳ bấm <b>Tải về</b> bản sao lưu mới nhất ở danh sách bên dưới để cất về máy.
+              </div>
+            </div>
+          </Card>
+        )}
+        {can('settings.manage') && !server && (
           <Card title="Sao lưu ra thư mục ngoài">
             <div className="space-y-2">
               <Field label="Đường dẫn thư mục (USB, ổ D:, thư mục Google Drive/OneDrive…)" hint="VD: E:\SaoLuuPOS hoặc C:\Users\Ten\OneDrive\SaoLuuPOS">
