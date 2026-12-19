@@ -209,6 +209,13 @@ export class TourEngine {
         // khớp theo tiền tố nên '/rentals' cũng khớp '/rentals/new' (holo_carrental: màn Tạo đơn thuê đứng trước).
         const path = this.deps.getPath();
         const elsewhere = entering && plan.segments.length > 1 && segmentForRoute(plan.segments, path) !== at.seg;
+        // Màn chi tiết (đường dẫn kết thúc bằng '/', trừ '/' gốc; vd. '/order/' của một bàn): không tự mở được vì cần một bản ghi cụ thể.
+        // Người dùng chưa mở bản ghi (bấm "Tiếp" thay vì bấm vào bản ghi) thì bỏ qua bước, không chuyển trang (holo_eat).
+        if (route && route.length > 1 && route.endsWith('/') && !routeMatches(route, path)) {
+          this.excluded[at.seg]!.add(at.step);
+          cur = dir > 0 ? nextPos(this.lens(), at) : prevPos(this.lens(), at);
+          continue;
+        }
         if (route && (!routeMatches(route, path) || elsewhere)) {
           this.deps.navigate(route);
           // Chờ màn mới vẽ xong, tránh bắt nhầm phần tử cùng tên còn ở màn cũ
