@@ -49,8 +49,8 @@ const en: Record<string, string> = {
   // Tour: Chào mừng
   'Chào mừng đến HOLO POS': 'Welcome to HOLO POS',
   'Làm quen menu, màn bán hàng và danh sách việc cần làm.': 'Get to know the menu, the sales screen and the to-do list.',
-  'Vài bước ngắn để làm quen phần mềm. Bấm "Tiếp" để xem, hoặc đóng lại và mở lại bất cứ lúc nào ở mục Hướng dẫn.':
-    'A few short steps to get to know the app. Click "Next" to continue, or close it and reopen it any time from the Guide page.',
+  'Hướng dẫn sẽ đi lần lượt qua các màn chính. Bấm "Tiếp" để xem, "Bỏ qua" để dừng; mở lại và tiếp tục bất cứ lúc nào ở mục Hướng dẫn.':
+    'The guide walks you through the main screens in order. Click "Next" to continue or "Skip" to stop; reopen it and continue any time from the Guide page.',
   'Menu chính': 'Main menu',
   'Các màn được chia theo nhóm: Bán hàng, Hàng hóa & kho, Quản trị. Bạn chỉ thấy các màn mà tài khoản được phép dùng.':
     'Screens are grouped into Sales, Products & stock and Administration. You only see the screens your account may use.',
@@ -59,8 +59,8 @@ const en: Record<string, string> = {
   'Danh sách 6 việc tự đánh dấu khi bạn làm xong (tính từ dữ liệu cửa hàng). Bấm một việc để được hướng dẫn từng bước.':
     'Six tasks that tick themselves off as you complete them (based on your store data). Click a task for a step-by-step walkthrough.',
   'Cần trợ giúp?': 'Need help?',
-  'Nút ❓ ở góc màn hình mở hướng dẫn của màn đang xem. Trang Hướng dẫn trong menu liệt kê mọi hướng dẫn để xem lại.':
-    'The ❓ button in the corner opens the guide for the current screen. The Guide page in the menu lists every guide so you can replay it.',
+  'Nút ❓ ở góc màn hình mở hướng dẫn từ màn đang xem đến hết, hoặc chỉ màn đó. Trang Hướng dẫn trong menu cho xem lại toàn bộ hoặc tiếp tục từ chỗ dừng.':
+    'The ❓ button in the corner runs the guide from the current screen to the end, or for that screen only. The Guide page in the menu lets you replay everything or continue where you left off.',
   // Tour: Bán hàng
   'Bán hàng': 'Sales',
   'Tìm hàng, chọn khách, nhiều đơn cùng lúc, thanh toán và in lại.': 'Find products, pick customers, handle several orders, check out and reprint.',
@@ -154,6 +154,25 @@ const en: Record<string, string> = {
   'Chọn màu chủ đạo, màu menu, chế độ tối và menu ngang hoặc dọc. Lưu riêng trên từng máy.':
     'Choose the accent colour, menu colour, dark mode and a horizontal or vertical menu. Saved per device.',
   'Có gì mới': "What's new",
+  // Hành trình
+  'Hướng dẫn đầy đủ': 'Complete walkthrough',
+  'Đi lần lượt qua các màn chính, từ chuẩn bị cửa hàng tới bán hàng và xem báo cáo.':
+    'Goes through the main screens in order, from setting up your store to selling and reading reports.',
+  'Tổng quan': 'Overview',
+  'Cài đặt cửa hàng': 'Store settings',
+  'Nhập hàng & kho': 'Receiving & stock',
+  'Tiếp: {screen} →': 'Next: {screen} →',
+  'Màn {screen}/{screens} · Bước {current}/{total}': 'Screen {screen}/{screens} · Step {current}/{total}',
+  'Bỏ qua': 'Skip',
+  'Dừng hướng dẫn': 'Stop the guide',
+  'Xem toàn bộ từ đầu': 'Start from the beginning',
+  'Tiếp tục từ chỗ dừng': 'Continue where you left off',
+  'Đang dừng ở: {screen}': 'Stopped at: {screen}',
+  'Từ màn này đến hết': 'From this screen to the end',
+  'Chỉ màn này': 'This screen only',
+  'Hướng dẫn theo từng màn': 'Guides by screen',
+  'Xem lại một màn riêng lẻ.': 'Replay a single screen.',
+  'Chạy liền mạch qua {n} màn; màn tài khoản của bạn không dùng sẽ tự bỏ qua.': 'Runs through {n} screens in one go; screens your account cannot use are skipped.',
 };
 
 export default en;

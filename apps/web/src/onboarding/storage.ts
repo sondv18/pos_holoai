@@ -18,6 +18,7 @@ export const defaultState = (): OnbState => ({
   events: {},
   checklist: { hidden: false, collapsed: false },
   lastVersion: null,
+  resume: null,
 });
 
 export function storageKey(appId: string, storeId: string, userId: string): string {
@@ -51,12 +52,18 @@ export function normalize(raw: unknown): OnbState {
   const events: OnbState['events'] = {};
   for (const [k, v] of Object.entries(obj(r.events))) if (typeof v === 'number') events[k] = v;
   const cl = obj(r.checklist);
+  const rs = obj(r.resume);
+  const resume =
+    typeof rs.journeyId === 'string' && typeof rs.tourId === 'string' && typeof rs.step === 'number' && rs.step >= 0
+      ? { journeyId: rs.journeyId, tourId: rs.tourId, step: Math.floor(rs.step), at: typeof rs.at === 'number' ? rs.at : 0 }
+      : null;
   return {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : d.enabled,
     seen,
     events,
     checklist: { hidden: !!cl.hidden, collapsed: !!cl.collapsed },
     lastVersion: typeof r.lastVersion === 'string' ? r.lastVersion : null,
+    resume,
   };
 }
 
@@ -137,6 +144,10 @@ export class OnbStorage {
   setLastVersion(v: string) {
     if (this.get().lastVersion === v) return;
     this.update((s) => void (s.lastVersion = v));
+  }
+
+  setResume(r: OnbState['resume']) {
+    this.update((s) => void (s.resume = r));
   }
 
   /** "Hiện lại hướng dẫn cho người mới": xóa đã xem, sự kiện, hiện lại checklist; giữ công tắc bật/tắt và phiên bản. */

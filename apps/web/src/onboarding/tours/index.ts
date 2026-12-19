@@ -2,18 +2,18 @@
 // Nội dung các tour của HOLO POS. Chỉ là dữ liệu: câu tiếng Việt gốc (dịch ở ../i18n.ts) + tên data-tour.
 // Thêm tour mới: viết một TourDef, thêm vào TOURS, gắn data-tour="..." vào JSX của màn tương ứng,
 // thêm bản dịch tiếng Anh vào ../i18n.en.ts. Kiểm thử tours.test.ts tự kiểm tra selector có trong mã nguồn.
-import type { ChecklistItemDef, TourDef } from '../types.ts';
+import type { ChecklistItemDef, JourneyDef, TourDef } from '../types.ts';
 
 const welcome: TourDef = {
   id: 'welcome',
   title: 'Chào mừng đến HOLO POS',
+  screen: 'Tổng quan',
   summary: 'Làm quen menu, màn bán hàng và danh sách việc cần làm.',
   routes: ['/'],
-  autoStartRoles: ['admin'],
   steps: [
     {
       title: 'Chào mừng đến HOLO POS',
-      body: 'Vài bước ngắn để làm quen phần mềm. Bấm "Tiếp" để xem, hoặc đóng lại và mở lại bất cứ lúc nào ở mục Hướng dẫn.',
+      body: 'Hướng dẫn sẽ đi lần lượt qua các màn chính. Bấm "Tiếp" để xem, "Bỏ qua" để dừng; mở lại và tiếp tục bất cứ lúc nào ở mục Hướng dẫn.',
     },
     {
       target: ['nav-main', 'nav-mobile-menu'],
@@ -39,7 +39,7 @@ const welcome: TourDef = {
     {
       target: 'onb-help',
       title: 'Cần trợ giúp?',
-      body: 'Nút ❓ ở góc màn hình mở hướng dẫn của màn đang xem. Trang Hướng dẫn trong menu liệt kê mọi hướng dẫn để xem lại.',
+      body: 'Nút ❓ ở góc màn hình mở hướng dẫn từ màn đang xem đến hết, hoặc chỉ màn đó. Trang Hướng dẫn trong menu cho xem lại toàn bộ hoặc tiếp tục từ chỗ dừng.',
       side: 'left',
     },
   ],
@@ -48,6 +48,7 @@ const welcome: TourDef = {
 const sales: TourDef = {
   id: 'sales',
   title: 'Bán hàng',
+  screen: 'Bán hàng',
   summary: 'Tìm hàng, chọn khách, nhiều đơn cùng lúc, thanh toán và in lại.',
   routes: ['/pos'],
   perms: ['sales.create'],
@@ -116,6 +117,7 @@ const sales: TourDef = {
 const products: TourDef = {
   id: 'products',
   title: 'Sản phẩm',
+  screen: 'Sản phẩm',
   summary: 'Thêm sản phẩm, đơn vị quy đổi, mã vạch, nhập từ Excel.',
   routes: ['/products'],
   perms: ['products.write'],
@@ -159,6 +161,7 @@ const products: TourDef = {
 const inventory: TourDef = {
   id: 'inventory',
   title: 'Nhập hàng và tồn kho',
+  screen: 'Nhập hàng & kho',
   summary: 'Tạo phiếu nhập, xác nhận nhập kho, xem tồn và hàng sắp hết.',
   routes: ['/receipts', '/inventory'],
   perms: ['inventory.receive'],
@@ -195,6 +198,7 @@ const inventory: TourDef = {
 const reports: TourDef = {
   id: 'reports',
   title: 'Báo cáo',
+  screen: 'Báo cáo',
   summary: 'Doanh thu, lãi gộp, công nợ, đơn hủy; xuất Excel.',
   routes: ['/reports'],
   perms: ['reports.view'],
@@ -232,6 +236,7 @@ const reports: TourDef = {
 const storeInfo: TourDef = {
   id: 'store-info',
   title: 'Thông tin cửa hàng',
+  screen: 'Cài đặt cửa hàng',
   summary: 'Tên, số điện thoại, địa chỉ in trên hóa đơn.',
   routes: ['/settings'],
   perms: ['settings.manage'],
@@ -304,6 +309,19 @@ const whatsNew202: TourDef = {
 };
 
 export const TOURS: TourDef[] = [welcome, sales, products, inventory, reports, storeInfo, printing, whatsNew202];
+
+/**
+ * Hành trình đầy đủ: đi liền mạch qua các màn theo thứ tự nghiệp vụ (chuẩn bị cửa hàng → hàng hóa → kho → bán → báo cáo).
+ * Màn người dùng không có quyền thì tự bỏ qua (thu ngân: Tổng quan → Bán hàng).
+ */
+export const FULL_JOURNEY: JourneyDef = {
+  id: 'journey-full',
+  title: 'Hướng dẫn đầy đủ',
+  summary: 'Đi lần lượt qua các màn chính, từ chuẩn bị cửa hàng tới bán hàng và xem báo cáo.',
+  tourIds: ['welcome', 'store-info', 'products', 'inventory', 'sales', 'reports'],
+  autoStartRoles: ['admin'],
+};
+export const JOURNEYS: JourneyDef[] = [FULL_JOURNEY];
 
 /** Checklist người mới (chỉ hiện cho chủ cửa hàng, xem CHECKLIST_PERM). */
 export const CHECKLIST: ChecklistItemDef[] = [

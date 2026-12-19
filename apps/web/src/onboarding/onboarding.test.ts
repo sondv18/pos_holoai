@@ -7,9 +7,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROLE_PERMISSIONS } from '@pos/shared';
 import { OnbStorage, normalize, storageKey, type KV } from './storage.ts';
-import { autoStartTour, canView, checklistProgress, computeChecklist, routeMatches, tourStatus, toursForRoute, visibleTours } from './registry.ts';
+import {
+  autoStartJourney,
+  autoStartTour,
+  canView,
+  checklistProgress,
+  computeChecklist,
+  journeySegments,
+  nextPos,
+  prevPos,
+  resumePosition,
+  routeAt,
+  routeMatches,
+  segmentForRoute,
+  startStepForRoute,
+  stepCounter,
+  stepsForDevice,
+  tourStatus,
+  toursForRoute,
+  visibleTours,
+} from './registry.ts';
 import { compareVersions, pendingWhatsNew } from './version.ts';
-import { CHECKLIST, CHECKLIST_PERM, TOURS } from './tours/index.ts';
+import { CHECKLIST, CHECKLIST_PERM, FULL_JOURNEY, JOURNEYS, TOURS } from './tours/index.ts';
 import EN from './i18n.en.ts';
 import type { TourDef, Viewer } from './types.ts';
 
@@ -42,7 +61,10 @@ describe('Storage (localStorage theo tài khoản + cửa hàng)', () => {
       events: { f: 3 },
       checklist: { hidden: false, collapsed: false },
       lastVersion: null,
+      resume: null,
     });
+    expect(normalize({ resume: { journeyId: 'j', tourId: 't', step: -1 } }).resume).toBeNull();
+    expect(normalize({ resume: { journeyId: 'j', tourId: 't', step: 2, at: 5 } }).resume).toEqual({ journeyId: 'j', tourId: 't', step: 2, at: 5 });
   });
 
   it('ghi lỗi (hết dung lượng) vẫn giữ trạng thái trong phiên', () => {
@@ -64,11 +86,12 @@ describe('Storage (localStorage theo tài khoản + cửa hàng)', () => {
     s.setEnabled(false);
     s.setChecklist({ hidden: true });
     s.markSeen('welcome');
+    s.setResume({ journeyId: 'j', tourId: 'sales', step: 1, at: 1 });
     let calls = 0;
     s.subscribe(() => calls++);
     s.reset();
     expect(calls).toBe(1);
-    expect(s.get()).toEqual({ enabled: true, seen: {}, events: {}, checklist: { hidden: false, collapsed: false }, lastVersion: '2.0.2' });
+    expect(s.get()).toEqual({ enabled: true, seen: {}, events: {}, checklist: { hidden: false, collapsed: false }, lastVersion: '2.0.2', resume: null });
   });
 
   it('phiên bản nội dung tour: xem bản cũ => "Có cập nhật"', () => {
@@ -118,15 +141,84 @@ describe('Registry: lọc theo vai trò / quyền / màn', () => {
     expect(toursForRoute(TOURS, '/products', viewer('admin')).map((t) => t.id)).toEqual(['products']);
     expect(toursForRoute(TOURS, '/inventory', viewer('manager')).map((t) => t.id)).toEqual(['inventory']);
   });
-  it('tour Chào mừng tự hiện lần đầu cho chủ cửa hàng, không cho thu ngân; tắt hướng dẫn => không tự hiện', () => {
+  it('hành trình đầy đủ tự hiện lần đầu cho chủ cửa hàng, không cho thu ngân; tắt hướng dẫn => không tự hiện', () => {
     const s = new OnbStorage('pos', 'S', 'U', memKV());
-    expect(autoStartTour(TOURS, viewer('admin'), s.get())?.id).toBe('welcome');
-    expect(autoStartTour(TOURS, viewer('cashier'), s.get())).toBeNull();
-    s.markSeen('welcome');
-    expect(autoStartTour(TOURS, viewer('admin'), s.get())).toBeNull();
+    expect(autoStartJourney(JOURNEYS, TOURS, viewer('admin'), s.get())?.id).toBe(FULL_JOURNEY.id);
+    expect(autoStartJourney(JOURNEYS, TOURS, viewer('cashier'), s.get())).toBeNull();
+    expect(autoStartTour(TOURS, viewer('admin'), s.get())).toBeNull(); // tour lẻ không tự hiện nữa
+    s.markSeen(FULL_JOURNEY.id);
+    expect(autoStartJourney(JOURNEYS, TOURS, viewer('admin'), s.get())).toBeNull();
     s.reset();
     s.setEnabled(false);
-    expect(autoStartTour(TOURS, viewer('admin'), s.get())).toBeNull();
+    expect(autoStartJourney(JOURNEYS, TOURS, viewer('admin'), s.get())).toBeNull();
+  });
+});
+
+describe('Hành trình liền mạch qua nhiều màn', () => {
+  const ids = (v: Viewer) => journeySegments(FULL_JOURNEY, TOURS, v).map((t) => t.id);
+  const t = (id: string) => TOURS.find((x) => x.id === id)!;
+
+  it('thứ tự nghiệp vụ; màn không có quyền bị bỏ qua', () => {
+    expect(ids(viewer('admin'))).toEqual(['welcome', 'store-info', 'products', 'inventory', 'sales', 'reports']);
+    expect(ids(viewer('manager'))).toEqual(['welcome', 'products', 'inventory', 'sales', 'reports']);
+    expect(ids(viewer('cashier'))).toEqual(['welcome', 'sales']);
+    expect(journeySegments({ id: 'x', title: '', summary: '', tourIds: ['khong-co', 'sales'] }, TOURS, viewer('cashier')).map((x) => x.id)).toEqual(['sales']);
+  });
+
+  it('chuyển bước qua màn: hết màn này sang bước đầu màn kế; lùi ở bước đầu về bước cuối màn trước; màn rỗng bị nhảy qua', () => {
+    const lens = [3, 0, 2];
+    expect(nextPos(lens, { seg: 0, step: 1 })).toEqual({ seg: 0, step: 2 });
+    expect(nextPos(lens, { seg: 0, step: 2 })).toEqual({ seg: 2, step: 0 });
+    expect(nextPos(lens, { seg: 2, step: 1 })).toBeNull();
+    expect(prevPos(lens, { seg: 2, step: 0 })).toEqual({ seg: 0, step: 2 });
+    expect(prevPos(lens, { seg: 0, step: 0 })).toBeNull();
+  });
+
+  it('bắt đầu từ màn hiện tại (nút ❓ ở màn 3 chạy màn 3 → hết)', () => {
+    const segs = journeySegments(FULL_JOURNEY, TOURS, viewer('admin'));
+    expect(segmentForRoute(segs, '/products')).toBe(2);
+    expect(segmentForRoute(segs, '/inventory')).toBe(3);
+    expect(segmentForRoute(segs, '/receipts')).toBe(3);
+    expect(segmentForRoute(segs, '/')).toBe(0);
+    expect(segmentForRoute(segs, '/customers')).toBe(-1);
+    // đang ở /inventory: bỏ các bước của /receipts trong cùng màn
+    const inv = t('inventory');
+    const steps = stepsForDevice(inv, true);
+    expect(startStepForRoute(inv, steps, '/inventory')).toBe(2);
+    expect(startStepForRoute(inv, steps, '/receipts')).toBe(0);
+    expect(routeAt(inv, steps, 1)).toBe('/receipts');
+    expect(routeAt(inv, steps, 3)).toBe('/inventory');
+    expect(routeAt(t('welcome'), stepsForDevice(t('welcome'), true), 0)).toBe('/');
+  });
+
+  it('tiếp tục từ chỗ dừng: quy về bước theo thiết bị; màn không còn (đổi quyền) => từ đầu', () => {
+    const segs = journeySegments(FULL_JOURNEY, TOURS, viewer('admin'));
+    const r = (tourId: string, step: number) => ({ journeyId: FULL_JOURNEY.id, tourId, step, at: 1 });
+    expect(resumePosition(segs, r('products', 2), true, FULL_JOURNEY.id)).toEqual({ seg: 2, step: 2 });
+    // bước 'pos-shortcuts' chỉ có trên máy tính (bước cuối): trên điện thoại sang màn kế
+    const sales = t('sales');
+    const last = sales.steps.length - 1;
+    expect(sales.steps[last]!.device).toBe('desktop');
+    expect(resumePosition(segs, r('sales', last), false, FULL_JOURNEY.id)).toEqual({ seg: 5, step: 0 });
+    expect(resumePosition(segs, r('sales', last), true, FULL_JOURNEY.id)).toEqual({ seg: 4, step: last });
+    const cashier = journeySegments(FULL_JOURNEY, TOURS, viewer('cashier'));
+    expect(resumePosition(cashier, r('products', 1), true, FULL_JOURNEY.id)).toBeNull();
+    expect(resumePosition(segs, r('products', 1), true, 'khac')).toBeNull();
+    expect(resumePosition(segs, null, true, FULL_JOURNEY.id)).toBeNull();
+  });
+
+  it('bộ đếm bước không tính bước bị bỏ qua', () => {
+    // tour Bán hàng khi đã mở ca: bước "Mở ca" (0) bị bỏ => "Bước 1/8"
+    expect(stepCounter(9, new Set([0]), 1)).toEqual({ current: 1, total: 8 });
+    expect(stepCounter(9, new Set(), 0)).toEqual({ current: 1, total: 9 });
+    expect(stepCounter(5, new Set([4]), 3)).toEqual({ current: 4, total: 4 });
+  });
+
+  it('mỗi màn trong hành trình có tên ngắn (nút "Tiếp: <màn> →") và màn đầu', () => {
+    for (const id of FULL_JOURNEY.tourIds) {
+      expect(t(id).screen, id).toBeTruthy();
+      expect(t(id).routes?.length, id).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -209,6 +301,8 @@ describe('Nội dung tour', () => {
       for (const s of t.steps) texts.add(s.title).add(s.body);
     }
     for (const c of CHECKLIST) texts.add(c.title);
+    for (const j of JOURNEYS) texts.add(j.title).add(j.summary);
+    for (const t of TOURS) if (t.screen) texts.add(t.screen);
     const missing = [...texts].filter((x) => EN[x] === undefined);
     expect(missing).toEqual([]);
   });

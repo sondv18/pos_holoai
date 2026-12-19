@@ -2,6 +2,8 @@
 // Kiểm thử module Hướng dẫn trên ứng dụng đang chạy (Playwright, dùng Edge/Chrome có sẵn trên máy, không tải trình duyệt).
 //  1) Kiểm tra selector: mở từng màn của từng tour, BÁO LỖI nếu phần tử data-tour của bước không có trên màn hình.
 //  2) Chạy thật từng tour qua giao diện (trang Hướng dẫn > Xem, bấm Tiếp tới hết) và chụp ảnh từng bước.
+//  3) Hành trình liền mạch: chạy trọn từ đầu (trang Hướng dẫn > Xem toàn bộ), kiểm tra thứ tự màn, nút "Tiếp: <màn> →",
+//     "Trước" quay về màn trước; dừng giữa chừng rồi "Tiếp tục từ chỗ dừng"; bấm ❓ > "Từ màn này đến hết" ở màn giữa.
 // Chạy trên máy tính (1366x800) và điện thoại (390x844). Không ghi gì vào dữ liệu ngoài việc mở ca nếu chưa mở.
 //
 // Cách chạy (Node 26 chạy thẳng file .ts):
@@ -11,8 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
-import { TOURS } from '../apps/web/src/onboarding/tours/index.ts';
-import { stepsForDevice, visibleTours } from '../apps/web/src/onboarding/registry.ts';
+import { FULL_JOURNEY, TOURS } from '../apps/web/src/onboarding/tours/index.ts';
+import { journeySegments, stepsForDevice, visibleTours } from '../apps/web/src/onboarding/registry.ts';
 
 const BASE = (process.env.POS_E2E_URL ?? 'http://127.0.0.1:47820').replace(/\/$/, '');
 const SHOTS = process.env.POS_E2E_SHOTS ?? '';
@@ -74,7 +76,7 @@ async function quietOnboarding(ctx: BrowserContext, storeId: string, userId: str
       if (sessionStorage.getItem('e2e-init')) return;
       sessionStorage.setItem('e2e-init', '1');
       const v = JSON.parse(localStorage.getItem(k!) ?? '{}');
-      v.seen = { ...(v.seen ?? {}), welcome: { at: 1, v: 1 } };
+      v.seen = { ...(v.seen ?? {}), welcome: { at: 1, v: 1 }, 'journey-full': { at: 1, v: 1 } };
       v.lastVersion = '999.0.0';
       localStorage.setItem(k!, JSON.stringify(v));
     },
@@ -144,6 +146,133 @@ async function runTours(page: Page, label: string, viewer: { role: string; permi
   if (!seen) errors.push(`[${label}] trang Hướng dẫn không có tour nào ở trạng thái đã xem`);
 }
 
+type Pop = { step: string; tour: string; screen: string; next: string; progress: string; prev: boolean };
+
+async function readPop(page: Page, timeout = 10000): Promise<Pop | null> {
+  const pop = page.locator('.driver-popover');
+  try {
+    await pop.waitFor({ state: 'visible', timeout });
+  } catch {
+    return null;
+  }
+  await page.waitForTimeout(450);
+  return pop.evaluate((el) => {
+    const step = el.getAttribute('data-tour-step') ?? '';
+    const prev = el.querySelector<HTMLElement>('.driver-popover-prev-btn');
+    return {
+      step,
+      tour: step.split(':')[0]!,
+      screen: el.getAttribute('data-tour-screen') ?? '',
+      next: (el.querySelector('.driver-popover-next-btn')?.textContent ?? '').trim(),
+      progress: (el.querySelector('.driver-popover-progress-text')?.textContent ?? '').trim(),
+      prev: !!prev && prev.style.display !== 'none' && prev.offsetParent !== null,
+    };
+  });
+}
+
+async function clickAndWaitChange(page: Page, btn: string, prev: string) {
+  await page.locator(btn).click();
+  await page.waitForFunction((p) => document.querySelector('.driver-popover')?.getAttribute('data-tour-step') !== p, prev, { timeout: 15000 }).catch(() => {});
+}
+
+const isDone = (t: string) => /^(Xong|Done)$/.test(t);
+const isNextScreen = (t: string) => /^(Tiếp|Next): .+ →$/.test(t);
+
+/** Bấm Tiếp tới hết hành trình, kiểm tra thứ tự màn + nút chuyển màn; trả về danh sách màn đã đi qua. */
+async function driveJourney(page: Page, label: string, tag: string, expected: string[], total = expected.length): Promise<string[]> {
+  const visited: string[] = [];
+  let shot = 0;
+  for (let n = 0; n < 80; n++) {
+    const p = await readPop(page);
+    if (!p) {
+      errors.push(`[${label}] ${tag}: popover biến mất giữa chừng (sau ${visited.join(' → ')})`);
+      return visited;
+    }
+    if (visited.at(-1) !== p.tour) {
+      visited.push(p.tour);
+      // số màn đánh theo cả hành trình (chạy từ màn giữa vẫn là "Màn 4/6")
+      const want = `${total - expected.length + visited.length}/${total}`;
+      if (p.screen !== want) errors.push(`[${label}] ${tag}: data-tour-screen="${p.screen}", mong "${want}"`);
+      if (!/(Màn|Screen) \d+\/\d+ · (Bước|Step) 1\//.test(p.progress)) errors.push(`[${label}] ${tag}: bước đầu màn ${p.tour} có bộ đếm "${p.progress}"`);
+      if (SHOTS && shot < 40) await page.screenshot({ path: path.join(SHOTS, `${label}-${tag}-${String(++shot).padStart(2, '0')}-${p.tour}-dau.png`) });
+    }
+    const m = /(?:Bước|Step) (\d+)\/(\d+)/.exec(p.progress);
+    if (m && Number(m[1]) > Number(m[2])) errors.push(`[${label}] ${tag}: bộ đếm sai "${p.progress}"`);
+    if (isDone(p.next)) {
+      await page.locator('.driver-popover-next-btn').click();
+      break;
+    }
+    if (isNextScreen(p.next) && SHOTS && shot < 40) await page.screenshot({ path: path.join(SHOTS, `${label}-${tag}-${String(++shot).padStart(2, '0')}-${p.tour}-chuyen-man.png`) });
+    await clickAndWaitChange(page, '.driver-popover-next-btn', p.step);
+  }
+  await page.waitForTimeout(400);
+  if (await page.locator('.driver-popover').isVisible()) errors.push(`[${label}] ${tag}: hành trình chưa đóng sau bước cuối`);
+  if (visited.join(',') !== expected.join(',')) errors.push(`[${label}] ${tag}: thứ tự màn ${visited.join(' → ')} ≠ ${expected.join(' → ')}`);
+  console.log(`  ${label} ${tag}: ${visited.join(' → ')}`);
+  return visited;
+}
+
+async function runJourney(page: Page, label: string, viewer: { role: string; permissions: string[] }, desktop: boolean) {
+  const segs = journeySegments(FULL_JOURNEY, TOURS, viewer).filter((t) => stepsForDevice(t, desktop).length);
+  const ids = segs.map((t) => t.id);
+
+  // 1) Từ đầu
+  await page.goto(BASE + '/guide');
+  await page.locator('[data-onb-journey="begin"]').click();
+  await driveJourney(page, label, 'hanh-trinh', ids);
+
+  // 2) "Trước" ở bước đầu màn 2 quay về bước cuối màn 1; dừng ở màn 2 rồi tiếp tục từ chỗ dừng
+  if (ids.length >= 2) {
+    await page.goto(BASE + '/guide');
+    await page.locator('[data-onb-journey="begin"]').click();
+    let p = await readPop(page);
+    for (let n = 0; p && p.tour === ids[0] && n < 30; n++) {
+      await clickAndWaitChange(page, '.driver-popover-next-btn', p.step);
+      p = await readPop(page);
+    }
+    if (!p || p.tour !== ids[1]) errors.push(`[${label}] không sang được màn 2 (${ids[1]})`);
+    else {
+      if (!p.prev) errors.push(`[${label}] bước đầu màn 2 không có nút Trước`);
+      else {
+        await clickAndWaitChange(page, '.driver-popover-prev-btn', p.step);
+        const back = await readPop(page);
+        if (back?.tour !== ids[0] || !isNextScreen(back.next)) errors.push(`[${label}] "Trước" ở màn 2 không về bước cuối màn 1 (được ${back?.step}, nút "${back?.next}")`);
+        else await clickAndWaitChange(page, '.driver-popover-next-btn', back.step);
+        p = await readPop(page);
+      }
+      const at = p?.step;
+      await page.locator('.holo-tour-skip').click();
+      await page.waitForTimeout(400);
+      if (await page.locator('.driver-popover').isVisible()) errors.push(`[${label}] "Bỏ qua" không dừng hành trình`);
+      await page.goto(BASE + '/guide');
+      const resume = page.locator('[data-onb-journey="resume"]');
+      if (!(await resume.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false))) errors.push(`[${label}] không có nút "Tiếp tục từ chỗ dừng"`);
+      else {
+        if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}-tiep-tuc-trang-huong-dan.png`) });
+        await resume.click();
+        const r = await readPop(page);
+        if (r?.step !== at) errors.push(`[${label}] tiếp tục từ chỗ dừng mở "${r?.step}", mong "${at}"`);
+        else console.log(`  ${label} tiếp tục từ chỗ dừng: ${at}`);
+        await page.locator('.driver-popover-close-btn').click();
+      }
+    }
+  }
+
+  // 3) ❓ ở màn giữa > "Từ màn này đến hết"
+  const mid = segs[Math.min(ids.length - 1, Math.max(1, Math.floor(ids.length / 2)))]!;
+  await page.goto(BASE + (mid.routes?.[0] ?? '/'));
+  const help = page.locator('[data-tour="onb-help"]:visible').first();
+  await help.waitFor({ state: 'visible', timeout: 8000 }).catch(() => errors.push(`[${label}] không thấy nút ❓ trên ${mid.routes?.[0]}`));
+  await help.click();
+  const fromHere = page.locator('[data-onb-help="from-here"]');
+  if (!(await fromHere.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false))) errors.push(`[${label}] nút ❓ không mở menu "Từ màn này đến hết"`);
+  else {
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}-nut-hoi-menu.png`) });
+    await fromHere.click();
+    await driveJourney(page, label, `tu-man-${mid.id}`, ids.slice(ids.indexOf(mid.id)), ids.length);
+  }
+}
+
 const browser = await launch();
 try {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -158,6 +287,7 @@ try {
       console.log(`Kiểm tra ${label}`);
       await checkSelectors(page, label, me, vp.desktop);
       await runTours(page, label, me);
+      await runJourney(page, label, me, vp.desktop);
       await ctx.close();
     }
   }
@@ -169,4 +299,4 @@ if (errors.length) {
   console.error(`\n${errors.length} lỗi:\n` + errors.map((e) => '  ✗ ' + e).join('\n'));
   process.exit(1);
 }
-console.log('\nTất cả selector data-tour có trên màn hình; mọi tour chạy hết.');
+console.log('\nTất cả selector data-tour có trên màn hình; mọi tour và hành trình chạy hết.');

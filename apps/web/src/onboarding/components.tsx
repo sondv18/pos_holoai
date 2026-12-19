@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Giao diện của module: nút ❓, checklist người mới, thẻ bật/tắt trong Cài đặt, trang Hướng dẫn.
 // Dùng bộ thành phần chung của khuôn HOLO (components/ui.tsx) để cùng màu chủ đạo / chế độ tối.
-import { Check, ChevronDown, ChevronUp, CircleHelp, Play, RotateCcw, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOpen, Check, ChevronDown, ChevronUp, CircleHelp, FastForward, Play, RotateCcw, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { Alert, Badge, Button, Card, PageHeader, Switch, cx } from '../components/ui.tsx';
 import { toast } from '../lib/store.ts';
@@ -11,35 +12,83 @@ import { useOnboarding } from './context.ts';
 import { ot } from './i18n.ts';
 import { checklistProgress, tourStatus } from './registry.ts';
 
-/** Nút ❓: chạy tour của màn hiện tại; màn chưa có tour thì mở trang Hướng dẫn. */
+/**
+ * Nút ❓. Màn thuộc hành trình: mở menu "Từ màn này đến hết" / "Chỉ màn này".
+ * Màn có tour riêng: chạy tour đó. Màn chưa có tour: mở trang Hướng dẫn.
+ */
 function HelpButtonInner({ floating, className }: { floating?: boolean; className?: string }) {
   const o = useOnboarding();
   const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (o.running) setOpen(false);
+  }, [o.running]);
   if (!o.available || !o.enabled) return null;
   const tour = o.routeTours[0];
-  const label = tour ? `${ot('Hướng dẫn màn này')}: ${ot(tour.title)}` : ot('Tất cả hướng dẫn');
-  const onClick = () => {
-    if (o.running) return; // đang chạy tour (bước chỉ vào chính nút này)
-    if (!tour) return nav(GUIDE_ROUTE);
-    if (!o.start(tour.id)) toast(ot('Không mở được hướng dẫn trên màn này.'), 'info');
+  const label = o.inJourney || tour ? ot('Hướng dẫn màn này') : ot('Tất cả hướng dẫn');
+  const run = (only: boolean) => {
+    setOpen(false);
+    if (!o.startHere(only)) toast(ot('Không mở được hướng dẫn trên màn này.'), 'info');
   };
+  const onClick = () => {
+    if (o.running) return; // đang chạy hướng dẫn (bước chỉ vào chính nút này)
+    if (o.inJourney) return setOpen((v) => !v);
+    if (tour) return run(true);
+    nav(GUIDE_ROUTE);
+  };
+  const item = 'flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-100';
   return (
-    <button
-      type="button"
-      data-tour="onb-help"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className={cx(
-        'no-print flex items-center justify-center rounded-full font-semibold',
-        floating
-          ? 'holo-help-fab fixed z-30 h-10 w-10 border border-slate-200 bg-white text-brand-700 shadow-lg hover:bg-brand-50'
-          : 'h-8 w-8 text-slate-200 hover:bg-slate-700 hover:text-white',
-        className,
+    <div ref={ref} className={cx('no-print', floating ? 'holo-help-fab fixed z-30' : 'relative', className)}>
+      <button
+        type="button"
+        data-tour="onb-help"
+        onClick={onClick}
+        title={label}
+        aria-label={label}
+        aria-haspopup={o.inJourney ? 'menu' : undefined}
+        aria-expanded={o.inJourney ? open : undefined}
+        className={cx(
+          'flex items-center justify-center rounded-full font-semibold',
+          floating ? 'h-10 w-10 border border-slate-200 bg-white text-brand-700 shadow-lg hover:bg-brand-50' : 'h-8 w-8 text-slate-200 hover:bg-slate-700 hover:text-white',
+        )}
+      >
+        <CircleHelp size={floating ? 22 : 18} />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          data-onb-help-menu
+          className={cx(
+            'theme-unfixed absolute right-0 z-50 w-60 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm text-slate-800 shadow-lg',
+            floating ? 'bottom-full mb-2' : 'top-full mt-1',
+          )}
+        >
+          <button role="menuitem" type="button" className={item} onClick={() => run(false)} data-onb-help="from-here">
+            <FastForward size={16} className="text-brand-700" /> {ot('Từ màn này đến hết')}
+          </button>
+          <button role="menuitem" type="button" className={item} onClick={() => run(true)} data-onb-help="only-here">
+            <Play size={16} className="text-brand-700" /> {ot('Chỉ màn này')}
+          </button>
+          <Link role="menuitem" to={GUIDE_ROUTE} className={cx(item, 'border-t border-slate-100')} onClick={() => setOpen(false)}>
+            <BookOpen size={16} className="text-slate-500" /> {ot('Tất cả hướng dẫn')}
+          </Link>
+        </div>
       )}
-    >
-      <CircleHelp size={floating ? 22 : 18} />
-    </button>
+    </div>
   );
 }
 export const HelpButton = safe(HelpButtonInner);
@@ -199,8 +248,40 @@ function GuidePageInner() {
           </Card>
           {!o.enabled && <Alert kind="warn">{ot('Hướng dẫn đang tắt. Bật lại để dùng nút ❓ và danh sách việc cần làm.')}</Alert>}
           {o.enabled && <OnboardingChecklist force />}
+          {o.journeys.map((j) => (
+            <section key={j.id} data-guide-journey={j.id} className="rounded-xl border border-brand-100 bg-white p-4">
+              <div className="flex flex-wrap items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
+                    {ot(j.title)}
+                    {j.status === 'seen' ? (
+                      <Badge color="green">
+                        <Check size={12} className="mr-1" />
+                        {ot('Đã xem')}
+                      </Badge>
+                    ) : (
+                      <Badge color="blue">{ot('Mới')}</Badge>
+                    )}
+                  </div>
+                  <div className="text-sm text-slate-500">{ot(j.summary)}</div>
+                  <div className="mt-1 text-xs text-slate-500">{ot('Chạy liền mạch qua {n} màn; màn tài khoản của bạn không dùng sẽ tự bỏ qua.', { n: j.screens })}</div>
+                  {j.resumeScreen && <div className="mt-1 text-xs font-semibold text-amber-700">{ot('Đang dừng ở: {screen}', { screen: ot(j.resumeScreen) })}</div>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {j.resumeScreen && (
+                    <Button size="sm" disabled={!o.enabled} onClick={() => o.startJourney(j.id, 'resume')} data-onb-journey="resume">
+                      <FastForward size={14} /> {ot('Tiếp tục từ chỗ dừng')}
+                    </Button>
+                  )}
+                  <Button size="sm" variant={j.resumeScreen ? 'outline' : 'primary'} disabled={!o.enabled} onClick={() => o.startJourney(j.id, 'begin')} data-onb-journey="begin">
+                    <Play size={14} /> {ot('Xem toàn bộ từ đầu')}
+                  </Button>
+                </div>
+              </div>
+            </section>
+          ))}
           <Card
-            title={ot('Hướng dẫn từng bước')}
+            title={ot('Hướng dẫn theo từng màn')}
             actions={
               <Button
                 size="sm"
@@ -214,7 +295,7 @@ function GuidePageInner() {
               </Button>
             }
           >
-            <p className="text-sm text-slate-500">{ot('Bấm "Xem" để được chỉ từng bước ngay trên màn hình. Chỉ liệt kê các màn tài khoản của bạn được dùng.')}</p>
+            <p className="text-sm text-slate-500">{ot('Xem lại một màn riêng lẻ.')} {ot('Bấm "Xem" để được chỉ từng bước ngay trên màn hình. Chỉ liệt kê các màn tài khoản của bạn được dùng.')}</p>
             <ul className="divide-y divide-slate-100">{main.map((t) => row(t.id))}</ul>
             {news.length > 0 && (
               <>

@@ -43,6 +43,8 @@ export interface TourDef {
   id: string;
   /** Tên tour (câu tiếng Việt gốc). */
   title: string;
+  /** Tên ngắn của màn, dùng trên nút "Tiếp: <màn> →" của hành trình (mặc định = title). */
+  screen?: string;
   /** Mô tả ngắn trên trang Hướng dẫn. */
   summary: string;
   /** Màn của tour: nút ❓ trên các màn này chạy tour; tour bắt đầu từ màn đầu tiên. */
@@ -60,6 +62,29 @@ export interface TourDef {
   /** Không liệt kê trên trang Hướng dẫn (vd. tour con chỉ chạy từ checklist). */
   hidden?: boolean;
   steps: TourStep[];
+}
+
+/**
+ * Hành trình: chuỗi tour có thứ tự (mỗi tour = một màn). Chạy liền mạch từ màn đầu (hoặc màn đang đứng)
+ * tới màn cuối; màn người dùng không có quyền thì bỏ qua.
+ */
+export interface JourneyDef {
+  id: string;
+  title: string;
+  summary: string;
+  /** Các tour theo thứ tự nghiệp vụ. */
+  tourIds: string[];
+  /** Tự hiện lần đầu cho các vai trò này. */
+  autoStartRoles?: string[];
+  version?: number;
+}
+
+/** Vị trí dừng giữa chừng để "Tiếp tục từ chỗ dừng". step = chỉ số trong tour.steps (không phụ thuộc thiết bị). */
+export interface ResumePoint {
+  journeyId: string;
+  tourId: string;
+  step: number;
+  at: number;
 }
 
 /** Các dữ kiện suy từ dữ liệu thật (API đọc có sẵn) dùng cho checklist. undefined = chưa biết / không đọc được. */
@@ -96,4 +121,6 @@ export interface OnbState {
   checklist: { hidden: boolean; collapsed: boolean };
   /** Số phiên bản ứng dụng lần cuối người dùng đã thấy (cho What's New). */
   lastVersion: string | null;
+  /** Chỗ dừng của hành trình đang xem dở (null = không có). */
+  resume: ResumePoint | null;
 }
