@@ -9,7 +9,7 @@
 import { driver, type Driver } from 'driver.js';
 import type { TourDef, TourStep } from './types.ts';
 import { findTarget, isDesktop, waitForTarget } from './dom.ts';
-import { nextPos, prevPos, routeAt, routeMatches, stepCounter, stepsForDevice, type PlanPos } from './registry.ts';
+import { nextPos, prevPos, routeAt, routeMatches, segmentForRoute, stepCounter, stepsForDevice, type PlanPos } from './registry.ts';
 import { ot } from './i18n.ts';
 
 export interface Plan {
@@ -205,7 +205,11 @@ export class TourEngine {
         const step = steps[at.step]!;
         const entering = !this.pos || this.pos.seg !== at.seg;
         const route = routeAt(tour, steps, at.step);
-        if (route && !routeMatches(route, this.deps.getPath())) {
+        // Vào màn mới mà đường dẫn hiện tại thuộc màn khác của hành trình thì vẫn chuyển trang:
+        // khớp theo tiền tố nên '/rentals' cũng khớp '/rentals/new' (holo_carrental: màn Tạo đơn thuê đứng trước).
+        const path = this.deps.getPath();
+        const elsewhere = entering && plan.segments.length > 1 && segmentForRoute(plan.segments, path) !== at.seg;
+        if (route && (!routeMatches(route, path) || elsewhere)) {
           this.deps.navigate(route);
           // Chờ màn mới vẽ xong, tránh bắt nhầm phần tử cùng tên còn ở màn cũ
           await this.settleRoute(route, ctrl.signal);
