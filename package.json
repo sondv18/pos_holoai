@@ -1,6 +1,6 @@
 {
   "name": "pos-holoai",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "private": true,
   "type": "module",
   "description": "HOLO POS - phần mềm bán hàng cho cửa hàng nhỏ: chạy trên 1 máy Windows hoặc trên máy chủ (VPS)",

@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## 2.0.4 — 2026-12-20 (sửa lỗi Hướng dẫn)
+- Bộ đếm "Bước x/y" không tăng dần khi mở bản ghi / form trong lúc xem hướng dẫn; ảnh Docker kèm file hướng dẫn nhanh. Xem docs/release-notes/v2.0.4.md.
+
 ## 2.0.3 — 2026-12-20 (Hướng dẫn trong phần mềm)
 - Hành trình hướng dẫn liền mạch qua 6 màn (Tổng quan → Bán hàng → Sản phẩm → Nhập hàng & kho → Báo cáo → Cài đặt cửa hàng); nút ❓ "Từ màn này đến hết" / "Chỉ màn này"; trang Hướng dẫn xem từ đầu hoặc tiếp tục từ chỗ dừng.
 - Bỏ qua màn / bước không có quyền, bộ đếm "Màn x/y · Bước a/b"; khung hướng dẫn theo màu chủ đạo. Xem docs/release-notes/v2.0.3.md.
