@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Bộ cài HOLO POS - cài theo người dùng (không cần quyền Administrator)
-; Build: makensis /DVERSION=0.1.0 /DSRCDIR=..\release\PosHoloAI /DOUTFILE=..\release\PosHoloAI-0.1.0-Setup.exe PosHoloAI.nsi
+; Build: makensis /DVERSION=2.0.4 /DSRCDIR=..\release\PosHoloAI /DOUTFILE=..\release\PosHoloAI-2.0.4-Setup.exe PosHoloAI.nsi
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
