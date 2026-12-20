@@ -1,5 +1,8 @@
 # Nhật ký thay đổi
 
+## 2.0.5 — 2026-12-20 (sửa lỗi nhỏ)
+- Tên file nhật ký máy chủ theo ngày giờ máy; bỏ số phiên bản cũ sót từ khuôn. Xem docs/release-notes/v2.0.5.md.
+
 ## 2.0.4 — 2026-12-20 (sửa lỗi Hướng dẫn)
 - Bộ đếm "Bước x/y" không tăng dần khi mở bản ghi / form trong lúc xem hướng dẫn; ảnh Docker kèm file hướng dẫn nhanh. Xem docs/release-notes/v2.0.4.md.
 

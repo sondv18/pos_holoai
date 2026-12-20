@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("HOLO POS")]
 [assembly: AssemblyDescription("Phan mem ban hang cuc bo - GPL-3.0-or-later")]
 [assembly: AssemblyCopyright("HOLO POS contributors - GPL-3.0-or-later")]
-[assembly: AssemblyVersion("2.0.4.0")]
-[assembly: AssemblyFileVersion("2.0.4.0")]
+[assembly: AssemblyVersion("2.0.5.0")]
+[assembly: AssemblyFileVersion("2.0.5.0")]
 
 namespace PosHoloAI
 {
