@@ -22,6 +22,7 @@ import {
   segmentForRoute,
   startStepForRoute,
   stepCounter,
+  gatedSteps,
   stepsForDevice,
   tourStatus,
   toursForRoute,
@@ -30,7 +31,7 @@ import {
 import { compareVersions, pendingWhatsNew } from './version.ts';
 import { CHECKLIST, CHECKLIST_PERM, FULL_JOURNEY, JOURNEYS, TOURS } from './tours/index.ts';
 import EN from './i18n.en.ts';
-import type { TourDef, Viewer } from './types.ts';
+import type { TourDef, TourStep, Viewer } from './types.ts';
 
 const memKV = (): KV & { m: Map<string, string> } => {
   const m = new Map<string, string>();
@@ -205,6 +206,32 @@ describe('Hành trình liền mạch qua nhiều màn', () => {
     expect(resumePosition(cashier, r('products', 1), true, FULL_JOURNEY.id)).toBeNull();
     expect(resumePosition(segs, r('products', 1), true, 'khac')).toBeNull();
     expect(resumePosition(segs, null, true, FULL_JOURNEY.id)).toBeNull();
+  });
+
+  it('bước chờ mở bản ghi vẫn tính vào tổng, chỉ ngay sau bước có advanceWhen', () => {
+    const tour = { id: 'x', title: 'X', routes: ['/rooms'], steps: [] } as unknown as TourDef;
+    const steps = [
+      { title: 'Danh sách', target: 'list' },
+      { title: 'Bấm vào một phòng', target: 'row', advanceWhen: { appear: 'room-detail' } },
+      { title: 'Chi tiết', target: 'room-detail', optional: true },
+      { title: 'Nhận phòng', target: 'check-in', optional: true },
+      { title: 'Lọc', target: 'filter' },
+      { title: 'Ghi chú', target: 'note', optional: true },
+    ] as TourStep[];
+    // 2, 3 chờ mở bản ghi; 5 là bước có điều kiện thường (không đứng sau bước mở bản ghi)
+    expect([...gatedSteps(tour, steps)]).toEqual([2, 3]);
+    // màn chi tiết (đường dẫn kết thúc '/') sau bước mở bản ghi cũng là bước chờ
+    const detail = [
+      { title: 'Bàn', target: 'table', advanceWhen: { route: '/order/' } },
+      { title: 'Gọi món', target: 'menu', route: '/order/' },
+      { title: 'Thanh toán', target: 'pay' },
+    ] as TourStep[];
+    expect([...gatedSteps(tour, detail)]).toEqual([1, 2]);
+    // tổng không đổi khi bước chờ hiện ra: lúc vào màn 2/6, mở phòng xong 3/6
+    expect(stepCounter(6, new Set([5]), 1)).toEqual({ current: 2, total: 5 });
+    expect(stepCounter(6, new Set([5]), 2)).toEqual({ current: 3, total: 5 });
+    // bấm "Tiếp" không mở phòng: bỏ 2, 3 khỏi tổng
+    expect(stepCounter(6, new Set([2, 3, 5]), 4)).toEqual({ current: 3, total: 3 });
   });
 
   it('bộ đếm bước không tính bước bị bỏ qua', () => {
