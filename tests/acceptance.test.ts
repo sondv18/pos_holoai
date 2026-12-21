@@ -525,6 +525,23 @@ describe('Nghiệm thu', () => {
     expect(vit.items[0].qtyOnHandMilli).toBe(2500);
   });
 
+  it('Xóa sản phẩm: chưa giao dịch thì xóa hẳn (cả mã vạch, tìm kiếm); đã nhập kho thì 409 PRODUCT_IN_USE; thu ngân 403', async () => {
+    const p = await cola();
+    const cashier = await makeCashier();
+    expect((await cashier.req('DELETE', `/products/${p.product.id}`)).statusCode).toBe(403);
+    expect((await admin.req('DELETE', `/products/${p.product.id}`)).statusCode).toBe(200);
+    expect((await admin.req('GET', `/products/${p.product.id}`)).statusCode).toBe(404);
+    expect((await admin.ok<any>('GET', '/products?q=cola')).items.length).toBe(0);
+    // Mã vạch được giải phóng: tạo lại sản phẩm cùng mã vạch được
+    const p2 = await cola();
+    await receive(admin, p2.unitIdByFactor(1), 5000, 7000);
+    const r = await admin.req('DELETE', `/products/${p2.product.id}`);
+    expect(r.statusCode).toBe(409);
+    expect(r.json().code).toBe('PRODUCT_IN_USE');
+    expect((await admin.ok<any>('GET', `/products/${p2.product.id}`)).name).toBe('Nước ngọt Cola');
+    expect((await admin.req('DELETE', '/products/khong-ton-tai')).statusCode).toBe(404);
+  });
+
   it('Tìm kiếm không dấu, SKU, barcode', async () => {
     await env.close();
     env = await makeEnv({ sample: true });
