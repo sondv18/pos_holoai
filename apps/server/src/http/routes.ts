@@ -52,6 +52,7 @@ import * as sales from '../application/sales.ts';
 import * as reports from '../application/reports.ts';
 import * as settings from '../application/settings.ts';
 import * as backup from '../application/backup.ts';
+import * as ordersExcel from '../application/ordersExcel.ts';
 import * as io from '../application/io.ts';
 import { writeLauncherConfig, checkForUpdate, diagnostics } from '../application/system.ts';
 import { createLabelJob, LabelJobInput, renderLabelJob, LABEL_PRINT_JS } from '../application/labels.ts';
@@ -598,6 +599,14 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
   app.get(`${base}/admin/backups/:name/download`, async (req, reply) => {
     need(req, 'backup.create');
     return send(reply, backup.readBackupFile(ctx, p(req).name!), p(req).name!, 'application/octet-stream');
+  });
+  app.get(`${base}/admin/orders-excel`, async (req) => {
+    need(req, 'backup.create');
+    return { enabled: ordersExcel.ordersExcelEnabled(ctx), keep: ordersExcel.ORDERS_EXCEL_KEEP, items: ordersExcel.listOrdersExcel(ctx) };
+  });
+  app.get(`${base}/admin/orders-excel/:name/download`, async (req, reply) => {
+    need(req, 'backup.create');
+    return send(reply, ordersExcel.readOrdersExcel(ctx, p(req).name!), p(req).name!, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
   app.put(`${base}/admin/backup-password`, async (req) => {
     need(req, 'settings.manage');
