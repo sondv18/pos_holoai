@@ -46,7 +46,10 @@ if (fs.existsSync(nodeLicense)) fs.copyFileSync(nodeLicense, path.join(app, 'run
 fs.copyFileSync(path.join(root, 'apps/server/dist/main.cjs'), path.join(app, 'server/main.cjs'));
 fs.copyFileSync(path.join(root, 'apps/server/dist/main.cjs.LEGAL.txt'), path.join(app, 'server/main.cjs.LEGAL.txt'));
 cp(path.join(root, 'apps/web/dist'), path.join(app, 'web'));
-fs.copyFileSync(path.join(root, 'LICENSE'), path.join(app, 'LICENSE.txt'));
+// Trang giấy phép của bộ cài: miễn trừ trách nhiệm + điều khoản bổ sung GPL-3 §7 + toàn văn GPL-3 (BOM để NSIS hiện đúng tiếng Việt)
+const legal = ['MIEN-TRU-TRACH-NHIEM.md', 'DIEU-KHOAN-BO-SUNG.md'].map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
+fs.writeFileSync(path.join(app, 'LICENSE.txt'), '\ufeff' + [...legal, fs.readFileSync(path.join(root, 'LICENSE'), 'utf8')].join('\n\n' + '='.repeat(72) + '\n\n'));
+for (const f of ['MIEN-TRU-TRACH-NHIEM.md', 'DIEU-KHOAN-BO-SUNG.md', 'SECURITY.md']) fs.copyFileSync(path.join(root, f), path.join(app, f));
 fs.copyFileSync(path.join(root, 'apps/server/dist/THIRD_PARTY_LICENSES.txt'), path.join(app, 'THIRD_PARTY_LICENSES.txt'));
 fs.copyFileSync(path.join(root, 'docs/user-guide/HUONG-DAN-NHANH.txt'), path.join(app, 'HUONG-DAN-NHANH.txt'));
 fs.writeFileSync(path.join(app, 'VERSION.txt'), `HOLO POS ${ver}\nMã nguồn: xem README và LICENSE (GPL-3.0-or-later)\n`);

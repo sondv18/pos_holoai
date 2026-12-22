@@ -12,6 +12,7 @@ import {
   FileMinus,
   Home,
   Info,
+  LifeBuoy,
   LogOut,
   Package,
   PackagePlus,
@@ -34,6 +35,9 @@ import { dt, roleLabel } from '../lib/format.ts';
 import { t } from '../lib/i18n.ts';
 import { cx } from './ui.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
+
+/** Trang hỗ trợ HOLO, mở ở tab hoặc cửa sổ mới. */
+const SUPPORT_URL = 'https://holoai.vn/ho-tro';
 
 interface NavItem {
   to: string;
@@ -119,7 +123,13 @@ function TopMenu({ label, active, align = 'left', children }: { label: ReactNode
         <ChevronDown size={14} className={cx('transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <div role="menu" className={cx('theme-unfixed absolute top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm text-slate-800 shadow-lg', align === 'right' ? 'right-0' : 'left-0')}>
+        <div
+          role="menu"
+          className={cx(
+            'theme-unfixed absolute top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm text-slate-800 shadow-lg',
+            align === 'right' ? 'right-0' : 'left-0',
+          )}
+        >
           {children(() => setOpen(false))}
         </div>
       )}
@@ -252,6 +262,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 <div className="text-xs text-slate-500">{roleLabel(me.user.role)}</div>
                 <div className="truncate text-xs text-slate-500">{me.store.name}</div>
               </div>
+              <a role="menuitem" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-100">
+                <LifeBuoy size={16} /> {t('Hỗ trợ')}
+              </a>
               <button role="menuitem" onClick={logout} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-100">
                 <LogOut size={16} /> {t('Đăng xuất')}
               </button>
@@ -284,6 +297,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 <div className="font-semibold text-white">{me.user.fullName}</div>
                 <div className="text-slate-400">{roleLabel(me.user.role)}</div>
               </div>
+              <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded px-2 py-1 text-slate-300 hover:bg-slate-800">
+                <LifeBuoy size={16} /> {t('Hỗ trợ')}
+              </a>
               <button onClick={logout} className="flex items-center gap-2 rounded px-2 py-1 text-slate-300 hover:bg-slate-800">
                 <LogOut size={16} /> {t('Đăng xuất')}
               </button>
@@ -304,6 +320,10 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="text-slate-400">{roleLabel(me.user.role)}</div>
             </div>
           )}
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded px-2 py-1 text-slate-300 hover:bg-slate-800" title={t('Hỗ trợ')}>
+            <LifeBuoy size={16} />
+            {!pos && t('Hỗ trợ')}
+          </a>
           <button onClick={logout} className="flex items-center gap-2 rounded px-2 py-1 text-slate-300 hover:bg-slate-800" title={t('Đăng xuất')}>
             <LogOut size={16} />
             {!pos && t('Đăng xuất')}
@@ -356,7 +376,12 @@ export function Layout({ children }: { children: ReactNode }) {
         {!pos && (
           <nav className="no-print flex shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
             {tabs.map((i) => (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'} className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]', isActive ? 'font-semibold text-brand-700' : 'text-slate-500')}>
+              <NavLink
+                key={i.to}
+                to={i.to}
+                end={i.to === '/'}
+                className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]', isActive ? 'font-semibold text-brand-700' : 'text-slate-500')}
+              >
                 {i.icon}
                 {t(i.label)}
               </NavLink>
@@ -376,5 +401,9 @@ declare const __APP_VERSION__: string;
 
 /** Tên + số phiên bản ở cuối mỗi trang (không in ra giấy). */
 function AppVersion() {
-  return <div className="no-print mt-8 pb-1 text-center text-xs text-slate-400">HOLO POS · {t('Phiên bản')} {__APP_VERSION__}</div>;
+  return (
+    <div className="no-print mt-8 pb-1 text-center text-xs text-slate-400">
+      HOLO POS · {t('Phiên bản')} {__APP_VERSION__}
+    </div>
+  );
 }

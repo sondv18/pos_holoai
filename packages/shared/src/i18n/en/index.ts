@@ -6,5 +6,6 @@ import catalog from './catalog.ts';
 import partners from './partners.ts';
 import admin from './admin.ts';
 import server from './server.ts';
+import legal from './legal.ts';
 
-export const EN: Record<string, string> = { ...server, ...admin, ...partners, ...catalog, ...pos, ...common };
+export const EN: Record<string, string> = { ...legal, ...server, ...admin, ...partners, ...catalog, ...pos, ...common };

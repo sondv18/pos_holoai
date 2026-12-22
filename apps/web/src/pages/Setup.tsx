@@ -6,6 +6,7 @@ import { Alert, Button, Checkbox, Field, Input } from '../components/ui.tsx';
 import { useApp } from '../lib/store.ts';
 import { LangSwitch } from '../components/LangSwitch.tsx';
 import { t } from '../lib/i18n.ts';
+import { AcceptTerms } from '../components/Terms.tsx';
 
 export function SetupPage({ onDone }: { onDone: () => void }) {
   const [f, setF] = useState({
@@ -23,11 +24,13 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
   const server = useApp((s) => s.mode) === 'server';
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
+    if (!agree) return setErr(t('Cần đồng ý điều khoản sử dụng để tiếp tục'));
     if (f.adminPassword !== f.adminPassword2) return setErr(t('Hai lần nhập mật khẩu không khớp'));
     const { adminPassword2: _p, setupToken, ...rest } = f;
     const payload = server ? { ...rest, setupToken: setupToken.trim() } : rest;
@@ -106,12 +109,15 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
         <div className="mb-6">
           <Checkbox checked={f.sampleData} onChange={(v) => setF({ ...f, sampleData: v })} label={t('Tạo vài sản phẩm, khách hàng mẫu để làm quen (có thể xóa/ngừng bán sau)')} />
         </div>
+        <div className="mb-4">
+          <AcceptTerms checked={agree} onChange={setAgree} />
+        </div>
         {err && (
           <div className="mb-4">
             <Alert kind="error">{err}</Alert>
           </div>
         )}
-        <Button type="submit" size="lg" loading={busy} className="w-full">
+        <Button type="submit" size="lg" loading={busy} disabled={!agree} className="w-full">
           {t('Hoàn tất thiết lập')}
         </Button>
       </form>

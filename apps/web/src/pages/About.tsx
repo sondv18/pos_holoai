@@ -6,6 +6,7 @@ import { dt } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { Alert, Button, Card, PageHeader } from '../components/ui.tsx';
 import { t } from '../lib/i18n.ts';
+import { LegalSummary } from '../components/Terms.tsx';
 
 export default function About() {
   const can = useApp((s) => s.can);
@@ -30,6 +31,9 @@ export default function About() {
           </p>
           <p>{t('Hóa đơn in từ phần mềm là phiếu bán hàng nội bộ, không phải hóa đơn điện tử theo quy định thuế.')}</p>
         </div>
+      </Card>
+      <Card title={t('Điều khoản sử dụng và miễn trừ trách nhiệm')}>
+        <LegalSummary />
       </Card>
       <Card title={t('Phiên bản & hệ thống')}>
         {i && (

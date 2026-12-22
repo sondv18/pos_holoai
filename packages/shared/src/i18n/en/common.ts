@@ -34,6 +34,7 @@ const en: Record<string, string> = {
   'Đóng menu': 'Close menu',
   'Mở menu': 'Open menu',
   'Đăng xuất': 'Log out',
+  'Hỗ trợ': 'Support',
   'Đang mở ca': 'Shift open',
   'Chưa mở ca': 'No open shift',
   'Ca đang mở · {name}': 'Shift open · {name}',
