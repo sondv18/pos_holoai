@@ -308,7 +308,46 @@ const whatsNew202: TourDef = {
   ],
 };
 
-export const TOURS: TourDef[] = [welcome, sales, products, inventory, reports, storeInfo, printing, whatsNew202];
+const customers: TourDef = {
+  id: 'customers',
+  title: 'Khách hàng và công nợ',
+  screen: 'Khách hàng',
+  summary: 'Tìm khách, xem sổ công nợ và lịch sử mua, thu nợ, thêm khách mới.',
+  routes: ['/customers'],
+  perms: ['customers.read'],
+  steps: [
+    {
+      target: 'customers-filter',
+      route: '/customers',
+      title: 'Tìm khách',
+      body: 'Gõ tên, số điện thoại hoặc mã khách (không cần dấu). Đánh dấu "Chỉ khách đang nợ" để xem ai còn nợ.',
+      side: 'bottom',
+    },
+    {
+      target: 'customers-add',
+      optional: true,
+      title: 'Thêm khách',
+      body: 'Tên, số điện thoại, địa chỉ, nhóm giá (lẻ hoặc sỉ); quản lý đặt được hạn mức nợ và nợ đầu kỳ nếu khách đang nợ từ trước.',
+      side: 'bottom',
+    },
+    {
+      target: 'customers-list',
+      title: 'Danh sách khách',
+      body: 'Mỗi dòng có nhóm giá, hạn mức nợ và số đang nợ. Bấm một khách để xem chi tiết; hướng dẫn tự đi tiếp khi chi tiết mở ra.',
+      side: 'top',
+      advanceWhen: { appear: 'customer-detail' },
+    },
+    {
+      target: 'customer-detail',
+      optional: true,
+      title: 'Sổ công nợ và thu nợ',
+      body: 'Số đang nợ, hạn mức, sổ công nợ từng lần phát sinh và lịch sử mua hàng. Khách trả nợ thì bấm "Thu nợ" và in phiếu thu.',
+      side: 'bottom',
+    },
+  ],
+};
+
+export const TOURS: TourDef[] = [welcome, sales, customers, products, inventory, reports, storeInfo, printing, whatsNew202];
 
 /**
  * Hành trình đầy đủ: đi liền mạch qua các màn theo thứ tự nghiệp vụ (chuẩn bị cửa hàng → hàng hóa → kho → bán → báo cáo).
@@ -318,7 +357,7 @@ export const FULL_JOURNEY: JourneyDef = {
   id: 'journey-full',
   title: 'Hướng dẫn đầy đủ',
   summary: 'Đi lần lượt qua các màn chính, từ chuẩn bị cửa hàng tới bán hàng và xem báo cáo.',
-  tourIds: ['welcome', 'store-info', 'products', 'inventory', 'sales', 'reports'],
+  tourIds: ['welcome', 'store-info', 'products', 'inventory', 'sales', 'customers', 'reports'],
   autoStartRoles: ['admin'],
 };
 export const JOURNEYS: JourneyDef[] = [FULL_JOURNEY];

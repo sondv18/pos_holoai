@@ -154,6 +154,23 @@ const en: Record<string, string> = {
   'Chọn màu chủ đạo, màu menu, chế độ tối và menu ngang hoặc dọc. Lưu riêng trên từng máy.':
     'Choose the accent colour, menu colour, dark mode and a horizontal or vertical menu. Saved per device.',
   'Có gì mới': "What's new",
+  // Tour: Khách hàng
+  'Khách hàng và công nợ': 'Customers and debts',
+  'Khách hàng': 'Customers',
+  'Tìm khách, xem sổ công nợ và lịch sử mua, thu nợ, thêm khách mới.':
+    'Find customers, view the debt ledger and purchase history, collect debts, add new customers.',
+  'Tìm khách': 'Find a customer',
+  'Gõ tên, số điện thoại hoặc mã khách (không cần dấu). Đánh dấu "Chỉ khách đang nợ" để xem ai còn nợ.':
+    'Type a name, phone number or customer code (accents optional). Tick "Only customers with debt" to see who still owes.',
+  'Thêm khách': 'Add customer',
+  'Danh sách khách': 'Customer list',
+  'Mỗi dòng có nhóm giá, hạn mức nợ và số đang nợ. Bấm một khách để xem chi tiết; hướng dẫn tự đi tiếp khi chi tiết mở ra.':
+    'Each row shows the price group, credit limit and current debt. Click a customer to see details; the guide moves on when they open.',
+  'Sổ công nợ và thu nợ': 'Debt ledger and collection',
+  'Số đang nợ, hạn mức, sổ công nợ từng lần phát sinh và lịch sử mua hàng. Khách trả nợ thì bấm "Thu nợ" và in phiếu thu.':
+    'Current debt, credit limit, every ledger entry and the purchase history. When the customer pays, click "Collect debt" and print the receipt.',
+  'Tên, số điện thoại, địa chỉ, nhóm giá (lẻ hoặc sỉ); quản lý đặt được hạn mức nợ và nợ đầu kỳ nếu khách đang nợ từ trước.':
+    'Name, phone, address, price group (retail or wholesale); managers can set a credit limit and an opening debt if the customer already owes.',
   // Hành trình
   'Hướng dẫn đầy đủ': 'Complete walkthrough',
   'Đi lần lượt qua các màn chính, từ chuẩn bị cửa hàng tới bán hàng và xem báo cáo.':
