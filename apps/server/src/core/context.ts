@@ -21,6 +21,8 @@ export interface AppOptions {
   webDir?: string | null;
   now?: () => number;
   launcherToken?: string | null;
+  /** Launcher mở được bộ cài mới (bản cài Windows, không phải portable/máy chủ). */
+  selfUpdate?: boolean;
   /** Chế độ máy chủ (cài trên VPS, truy cập qua Internet). null/undefined = chạy trên một máy. */
   server?: ServerOptions | null;
 }

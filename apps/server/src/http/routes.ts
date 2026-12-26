@@ -56,6 +56,7 @@ import * as backup from '../application/backup.ts';
 import * as ordersExcel from '../application/ordersExcel.ts';
 import * as io from '../application/io.ts';
 import { writeLauncherConfig, checkForUpdate, diagnostics } from '../application/system.ts';
+import { EXIT_INSTALL_UPDATE, prepareInstall, startUpdate, updateState } from '../application/selfUpdate.ts';
 import { createLabelJob, LabelJobInput, renderLabelJob, LABEL_PRINT_JS } from '../application/labels.ts';
 
 const DISCOUNT_LIMITS = z.object({
@@ -70,8 +71,18 @@ function nextDay(d: string): string {
   return `${t.getUTCFullYear()}${String(t.getUTCMonth() + 1).padStart(2, '0')}${String(t.getUTCDate()).padStart(2, '0')}`;
 }
 
-export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts: { port: number }): Promise<void> {
+export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts: { port: number; exit?: (code: number) => void }): Promise<void> {
   const A = (req: FastifyRequest): Actor => req.actor!;
+  /** Đóng máy chủ sau khi trả lời xong; launcher đọc mã thoát để biết việc tiếp theo. */
+  const exitSoon = (code: number) => {
+    if (opts.exit) return opts.exit(code);
+    setTimeout(() => {
+      app.close().finally(() => {
+        ctx.db.close();
+        process.exit(code);
+      });
+    }, 100);
+  };
   const need = (req: FastifyRequest, p: Permission) => requirePerm(A(req), p);
   const q = (req: FastifyRequest) => req.query as Record<string, string | undefined>;
   const p = (req: FastifyRequest) => req.params as Record<string, string>;
@@ -649,6 +660,21 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
     const r: Awaited<ReturnType<typeof checkForUpdate>> = await checkForUpdate(ctx);
     return 'error' in r && typeof r.error === 'string' ? { ...r, error: translateMessage(reqLang(req), r.error) } : r;
   });
+  app.post(`${base}/system/update/start`, async (req) => {
+    need(req, 'settings.manage');
+    return startUpdate(ctx);
+  });
+  app.get(`${base}/system/update/status`, async (req) => {
+    need(req, 'settings.manage');
+    return updateState(ctx);
+  });
+  app.post(`${base}/system/update/install`, async (req, reply) => {
+    need(req, 'settings.manage');
+    const r = await prepareInstall(ctx, A(req));
+    reply.send({ ok: true, ...r });
+    exitSoon(EXIT_INSTALL_UPDATE);
+    return reply;
+  });
   app.get(`${base}/system/diagnostics`, async (req, reply) => {
     need(req, 'settings.manage');
     return send(reply, JSON.stringify(diagnostics(ctx), null, 2), fname(reqLang(req), 'chan-doan-pos-holoai') + '.json', 'application/json');
@@ -696,12 +722,7 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext, opts
       }
     }
     reply.send({ ok: true });
-    setTimeout(() => {
-      app.close().finally(() => {
-        ctx.db.close();
-        process.exit(0);
-      });
-    }, 100);
+    exitSoon(0);
     return reply;
   });
 

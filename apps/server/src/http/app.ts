@@ -25,6 +25,8 @@ export interface BuildOptions {
   port?: number;
   /** Fastify trustProxy (chế độ máy chủ sau Caddy/Nginx): danh sách IP/dải tin cậy, vd. 'loopback,uniquelocal'. */
   trustProxy?: string | boolean;
+  /** Kết thúc tiến trình sau khi trả lời (test thay bằng hàm giả). */
+  exit?: (code: number) => void;
 }
 
 /** Ngôn ngữ của yêu cầu: tham số ?lang= (trang mở bằng liên kết) hoặc header X-Lang; mặc định tiếng Việt. */
@@ -145,7 +147,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     return reply.code(500).send({ code: 'INTERNAL', message: translate(lang, 'Lỗi hệ thống. Mã tra cứu: {id}', { id: req.id }), requestId: req.id });
   });
 
-  await registerRoutes(app, ctx, { port: opts.port ?? 0 });
+  await registerRoutes(app, ctx, { port: opts.port ?? 0, exit: opts.exit });
 
   // Phục vụ giao diện web đã build (SPA)
   const webDir = ctx.opts.webDir;

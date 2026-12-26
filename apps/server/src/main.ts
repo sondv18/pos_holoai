@@ -23,6 +23,7 @@ import { isSetupDone } from './application/auth.ts';
 import { resetPasswordCli } from './application/recovery.ts';
 import { createBackup, localDay } from './application/backup.ts';
 import { runDailyOrdersExcel } from './application/ordersExcel.ts';
+import { cleanUpdates } from './application/selfUpdate.ts';
 import { writeLauncherConfig } from './application/system.ts';
 import { reconcileStock } from './application/inventory.ts';
 
@@ -113,7 +114,10 @@ async function main(): Promise<void> {
   const server = serverOptions(dataDir);
   // Chế độ máy chủ không có launcher: tắt hẳn các API /launcher/*.
   const launcherToken = server ? null : randomToken();
-  const ctx = new AppContext(db0, { dataDir, version: VERSION, webDir, launcherToken, server });
+  // Launcher của bản cài Windows đặt POS_SELF_UPDATE=1; bản portable, máy chủ, chạy tay thì không
+  const selfUpdate = !server && process.platform === 'win32' && process.env.POS_SELF_UPDATE === '1';
+  const ctx = new AppContext(db0, { dataDir, version: VERSION, webDir, launcherToken, server, selfUpdate });
+  if (!server) cleanUpdates(ctx);
   if (!isNew && pending > 0 && isSetupDone(ctx)) {
     const { MIGRATIONS } = await import('./db/migrations.ts');
     if (pending < MIGRATIONS.length) {
